@@ -326,7 +326,12 @@ $('#sv-list').addEventListener('change',async e=>{const i=e.target.dataset.sv;if
   for(const c of S.C.filter(x=>x.service===old)){const{id,...b}=c;await put('contrats/'+id,{...b,service:v})}});
 $('#sv-list').addEventListener('click',e=>{const i=e.target.dataset.svdel;if(i==null)return;if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Confirmer';return}saveSv(S.SV.filter((_,j)=>j!==+i))});
 $('#sv-form').addEventListener('submit',e=>{e.preventDefault();const v=String(new FormData(e.target).get('nom')||'').trim();if(!v)return;if(S.SV.includes(v))return toast('Ce service existe déjà.');saveSv([...S.SV,v]);e.target.reset()});
-document.querySelector('#v-parametres').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();document.getElementById(a.dataset.go)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+const PTABS=['s-inst','s-svc','s-ag','s-proc','s-opt','s-cpt'];
+function ptab(id){if(id)S.ptab=id;const cur=PTABS.includes(S.ptab)?S.ptab:'s-inst';
+  for(const k of PTABS){const el=document.getElementById(k);if(el)el.hidden=k!==cur}
+  document.querySelectorAll('.ptabs [data-go]').forEach(a=>a.setAttribute('aria-selected',a.dataset.go===cur))}
+document.querySelector('#v-parametres').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();ptab(a.dataset.go)});
+ptab();
 async function saveOpts(list){if(await put('config/options',{options:list}))toast('Options enregistrées.')}
 $('#op-list').addEventListener('change',e=>{const i=e.target.dataset.op;if(i==null)return;const v=e.target.value.trim();if(!v)return;const L=S.O.map(o=>({...o}));L[+i].nom=v;saveOpts(L)});
 $('#op-list').addEventListener('click',e=>{const i=e.target.dataset.opdel;if(i==null)return;const L=S.O.filter((_,j)=>j!==+i);saveOpts(L)});
@@ -575,7 +580,7 @@ document.querySelector('main').addEventListener('click',e=>{
   if(e.target.closest('.gl')&&t.closest('#pg')&&!S.admin)return;
   const k=t.dataset.k,id=t.dataset.id;
   if(k==='m')openMarche(id);else if(k==='c')openContrat(id);else if(k==='a')openAgent(id);
-  else if(k==='u'||k==='s'){location.hash='#parametres';setTimeout(()=>$(k==='u'?'#s-cpt':'#seed-box')?.scrollIntoView(),50)}
+  else if(k==='u'||k==='s'){if(k==='u')ptab('s-cpt');location.hash='#parametres';window.scrollTo(0,0)}
 });
 $('#add-m').onclick=()=>openNew();$('#add-c').onclick=()=>openContrat(null);$('#add-a').onclick=()=>openAgent(null);
 

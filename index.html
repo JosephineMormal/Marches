@@ -121,6 +121,10 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .dpg button.we{color:var(--soft)}.dpg button.td{box-shadow:inset 0 0 0 1px var(--green)}.dpg button.on{background:var(--green);color:#fff}
 .dpf{display:flex;justify-content:space-between;margin-top:6px}.dpf button{min-height:34px;padding:4px 10px;font-size:13px}
 input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointer}
+.ptabs{display:flex;gap:4px;padding-top:16px;border-bottom:1px solid var(--line)}
+.ptabs .btn-l{border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px;font-size:15px;color:var(--soft)}
+.ptabs .btn-l[aria-selected=true]{color:var(--ink);border-bottom-color:var(--green);font-weight:600}
+.ptabs .btn-l:hover{color:var(--ink)}
 .btn-l{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:14px;font-weight:500}
 .tt input.dp{min-width:8.6em}
 [hidden]{display:none!important}
@@ -214,7 +218,7 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
 </section></div></div>
 
 <div id="v-parametres" hidden><div class="wrap">
-  <div class="scroll" style="display:flex;gap:8px;padding-top:16px"><a class="btn-l" href="#parametres" data-go="s-inst">Instances</a><a class="btn-l" href="#parametres" data-go="s-svc">Services prescripteurs</a><a class="btn-l" href="#parametres" data-go="s-ag">Agents et profils</a><a class="btn-l" href="#parametres" data-go="s-proc">Procédures</a><a class="btn-l" href="#parametres" data-go="s-opt">Options</a><a class="btn-l" href="#parametres" data-go="s-cpt">Comptes</a></div>
+  <div class="scroll ptabs" role="tablist"><a class="btn-l" href="#parametres" data-go="s-inst">Instances</a><a class="btn-l" href="#parametres" data-go="s-svc">Services prescripteurs</a><a class="btn-l" href="#parametres" data-go="s-ag">Agents et profils</a><a class="btn-l" href="#parametres" data-go="s-proc">Procédures</a><a class="btn-l" href="#parametres" data-go="s-opt">Options</a><a class="btn-l" href="#parametres" data-go="s-cpt">Comptes</a></div>
   <section id="seed-box" hidden style="border:2px dashed var(--green);border-radius:12px;padding:18px;margin-top:16px">
     <h2>Premier lancement</h2>
     <p class="note">La base est vide. Chargez les procédures types (gré à gré, procédure adaptée, appels d’offres ouvert et restreint), les options et la liste des services. Vous pouvez aussi charger le jeu d’exemple fictif (agents, instances, marchés et contrats) pour découvrir l’outil, puis le supprimer.</p>
@@ -239,7 +243,7 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
   </section>
   <section id="s-ag">
     <div class="row"><h2>Agents et profils</h2><button class="pri" id="add-a" type="button">Ajouter un agent</button></div>
-    <p class="note">Renseignez chaque personne susceptible d’être affectée à une tâche : équipe, service, fonction, jours non travaillés et absences. Les indisponibilités décalent automatiquement ses tâches. Pour qu’un agent consulte son planning, créez son compte dans la section <b>Comptes</b> ci-dessous (rôle Agent), puis liez ce compte dans sa fiche : il verra les marchés où il a une tâche et les contrats de son service.</p>
+    <p class="note">Renseignez chaque personne susceptible d’être affectée à une tâche : équipe, service, fonction, jours non travaillés et absences. Les indisponibilités décalent automatiquement ses tâches. Pour qu’un agent consulte son planning, créez son compte dans l’onglet <b>Comptes</b> (rôle Agent), puis liez ce compte dans sa fiche : il verra les marchés où il a une tâche et les contrats de son service.</p>
     <div class="scroll"><table class="stack" id="at"><thead><tr><th>Agent</th><th>Fonction</th><th>Équipe</th><th>Compte lié</th><th>Jours non travaillés</th><th>Prochaines absences</th><th class="r">Tâches à venir</th></tr></thead><tbody></tbody></table></div>
   </section>
   <section id="s-proc">
@@ -250,7 +254,7 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
   </section>
   <section id="s-opt">
     <h2>Options proposées à la création d’un marché</h2>
-    <p class="note">Chaque option devient une case à cocher dans la boîte de dialogue. Ses sous-étapes se paramètrent dans chaque procédure ci-dessus (colonne « Générée »).</p>
+    <p class="note">Chaque option devient une case à cocher dans la boîte de dialogue. Ses sous-étapes se paramètrent dans chaque procédure (onglet Procédures) (colonne « Générée »).</p>
     <div id="op-list"></div>
     <form id="op-form" class="filters" style="grid-template-columns:minmax(0,2fr) auto;margin-top:8px"><input name="nom" placeholder="Nouvelle option, par exemple Allotissement" aria-label="Nouvelle option"><button class="pri" type="submit">Ajouter l’option</button></form>
   </section>
