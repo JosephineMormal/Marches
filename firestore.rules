@@ -28,8 +28,8 @@ service cloud.firestore {
         || (request.auth != null && request.auth.uid == uid
             && request.resource.data.role == 'demande'
             && request.resource.data.email == request.auth.token.email
-            && request.resource.data.agentId == ''
-            && request.resource.data.service == ''
+            && request.resource.data.agentId.size() == 0
+            && request.resource.data.service.size() == 0
             && request.resource.data.keys().hasOnly(['email', 'nom', 'role', 'agentId', 'service', 'createdAt']));
       allow update, delete: if editeur();
     }
@@ -43,7 +43,7 @@ service cloud.firestore {
     // Contrats : un agent ne lit que ceux de son service
     match /contrats/{id} {
       allow read: if editeur()
-        || (actif() && profil().service != '' && resource.data.get('service', '') == profil().service);
+        || (actif() && profil().service.size() > 0 && resource.data.service == profil().service);
       allow write: if editeur();
     }
 
