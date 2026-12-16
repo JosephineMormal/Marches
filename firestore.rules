@@ -15,6 +15,10 @@ service cloud.firestore {
     function actif() {
       return aUnProfil() && profil().role in ['agent', 'editeur'];
     }
+    // Agent rattaché au service du contrat
+    function memeService() {
+      return actif() && resource.data['service'] == profil()['service'];
+    }
     // Éditeur : voit et modifie tout
     function editeur() {
       return aUnProfil() && profil().role == 'editeur';
@@ -29,7 +33,7 @@ service cloud.firestore {
             && request.resource.data.role == 'demande'
             && request.resource.data.email == request.auth.token.email
             && request.resource.data.agentId.size() == 0
-            && request.resource.data.service.size() == 0
+            && request.resource.data['service'].size() == 0
             && request.resource.data.keys().hasOnly(['email', 'nom', 'role', 'agentId', 'service', 'createdAt']));
       allow update, delete: if editeur();
     }
@@ -42,8 +46,7 @@ service cloud.firestore {
 
     // Contrats : un agent ne lit que ceux de son service
     match /contrats/{id} {
-      allow read: if editeur()
-        || (actif() && profil().service.size() > 0 && resource.data.service == profil().service);
+      allow read: if editeur() || memeService();
       allow write: if editeur();
     }
 
