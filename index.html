@@ -9,14 +9,12 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#0b0b10;--soft:#5a5f66;--line:#e3e6e8;--mist:#eafaf2;--green:#00a862;--band:#00a862;--red:#c8102e;--amber:#a35a00;--blue:#1f5fbf;--card:#fff;--lw:270px}
 
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.05;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Aptos,"Aptos Display","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Aptos Display",Aptos,"Aptos Display","Segoe UI",system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
 h2{font-size:clamp(22px,3vw,30px)}h3{font-size:19px;margin-bottom:10px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:10}
@@ -60,7 +58,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .alerts li{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .alerts li:hover{background:var(--mist)}
 .alerts.wide li{grid-template-columns:11em minmax(0,1fr) auto}
-.alerts time{font-family:"Space Grotesk";font-size:15px;white-space:nowrap}
+.alerts time{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
 .cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px}
 .bars{display:grid;gap:6px}
 .bars div{display:grid;grid-template-columns:10em minmax(0,1fr) 2.2em;gap:10px;align-items:center;font-size:14px}
