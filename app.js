@@ -486,7 +486,7 @@ function openAgent(id){
 }
 async function renderAgent(){
   const d=cur.d;
-  const libres=S.U.filter(u=>u.id===d.userId||!S.A.some(a=>a.userId===u.id&&a.id!==cur.id)).sort((a,b)=>(a.email||'').localeCompare(b.email||''));
+  const libres=S.U.filter(u=>u.role!=='supprime').filter(u=>u.id===d.userId||!S.A.some(a=>a.userId===u.id&&a.id!==cur.id)).sort((a,b)=>(a.email||'').localeCompare(b.email||''));
   $('#ag').innerHTML=`<div class="fgrid"><label>Nom<input name="nom" value="${esc(d.nom)}"></label>
    <label>Équipe<select name="equipe">${opts(ACTEURS.slice(0,2),d.equipe)}</select></label>
    <label>Service${svcSel('service',d.service)}</label>
@@ -590,23 +590,33 @@ const ROLES=[['demande','Sans accès (demande en attente)'],['agent','Agent : co
 const membresOf=m=>[...new Set((m.taches||[]).map(t=>agent(t.agentId)?.userId).filter(Boolean))].sort();
 function renderComptes(){
   const tb=$('#ut tbody');if(!tb)return;
-  const L=[...S.U].sort((a,b)=>(a.role==='demande'?0:1)-(b.role==='demande'?0:1)||(a.email||'').localeCompare(b.email||''));
+  const L=[...S.U].filter(u=>u.role!=='supprime').sort((a,b)=>(a.role==='demande'?0:1)-(b.role==='demande'?0:1)||(a.email||'').localeCompare(b.email||''));
   tb.innerHTML=L.map(u=>{const a=S.A.find(x=>x.userId===u.id);const self=u.id===S.me;
     return`<tr><td><b>${esc(u.nom||u.email)}</b><span class="sub">${esc(u.email)}${u.role==='demande'?' · <b class="t-amber">nouvelle demande</b>':''}</span></td>
     <td><select data-role="${esc(u.id)}"${self?' disabled title="Vous ne pouvez pas modifier votre propre rôle"':''} aria-label="Rôle">${opts(ROLES,u.role)}</select></td>
     <td>${a?`<a href="#parametres" data-k="a" data-id="${esc(a.id)}">${esc(a.nom)}</a>`:'<span class="t-grey">non lié</span>'}</td>
-    <td class="r"><button type="button" class="sm" data-reset="${esc(u.email)}">Envoyer un lien de mot de passe</button></td></tr>`}).join('')||'<tr><td colspan="4" class="empty">Aucun compte.</td></tr>';
+    <td class="r"><button type="button" class="sm" data-reset="${esc(u.email)}">Envoyer un lien de mot de passe</button>${self?'':` <button type="button" class="sm" data-rm="${esc(u.id)}">Supprimer</button>`}</td></tr>`}).join('')||'<tr><td colspan="4" class="empty">Aucun compte.</td></tr>';
   const ld=$('#seed-box');if(ld)ld.hidden=!(S.admin&&S.loaded.has('modeles')&&!S.T.length);
 }
 $('#ut').addEventListener('change',async e=>{const uid=e.target.dataset.role;if(!uid)return;const u=compte(uid);if(!u)return;const{id,...b}=u;
   if(await put('utilisateurs/'+uid,{...b,role:e.target.value}))toast('Rôle mis à jour : il s’applique à la prochaine ouverture de l’outil par cette personne.')});
-$('#ut').addEventListener('click',async e=>{const m=e.target.dataset.reset;if(!m)return;
+$('#ut').addEventListener('click',async e=>{const rm=e.target.dataset.rm;
+  if(rm){const b=e.target;const u=compte(rm);if(!u||rm===S.me)return;
+    if(!b.dataset.c){b.dataset.c=1;b.textContent='Confirmer la suppression';return}
+    b.disabled=true;
+    for(const a of S.A.filter(x=>x.userId===rm)){const{id,...ab}=a;await put('agents/'+id,{...ab,userId:''})}
+    const{id,...ub}=u;if(await put('utilisateurs/'+rm,{...ub,role:'supprime',agentId:'',service:''}))toast('Compte supprimé : '+u.email+' n’a plus accès à l’outil.');
+    return}
+  const m=e.target.dataset.reset;if(!m)return;
   try{await S.auth.sendPasswordResetEmail(m);toast('E-mail envoyé à '+m+'.')}catch(err){toast('Envoi impossible ('+(err?.code||'erreur')+').')}});
 $('#ut-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);
   const email=String(f.get('email')||'').trim().toLowerCase(),nomU=String(f.get('nom')||'').trim(),role=f.get('role')||'agent';
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast('Adresse e-mail invalide.');
   const btn=e.target.querySelector('button');btn.disabled=true;
   try{
+    const old=S.U.find(u=>(u.email||'').toLowerCase()===email);
+    if(old&&old.role!=='supprime')return toast('Ce compte existe déjà dans la liste.');
+    if(old){const{id,...ob}=old;if(await put('utilisateurs/'+old.id,{...ob,nom:nomU||ob.nom,role,agentId:'',service:''})){try{await S.auth.sendPasswordResetEmail(email)}catch{}e.target.reset();toast('Compte réactivé : '+email+' reçoit un e-mail pour choisir son mot de passe.')}return}
     const sec=firebase.apps.find(a=>a.name==='creation')||firebase.initializeApp(window.FIREBASE_CONFIG,'creation');
     await sec.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
     const pw=[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(36)).join('')+'aA1!';

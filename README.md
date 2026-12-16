@@ -74,7 +74,7 @@ Dans **Paramètres › Comptes** :
 
 1. Saisissez l’e-mail, le nom et le rôle (Agent ou Éditeur), puis **Créer le compte**. La personne reçoit un e-mail pour choisir son mot de passe. Pensez à lui dire de vérifier ses courriers indésirables.
 2. Pour un **agent**, ouvrez sa fiche dans **Paramètres › Agents et profils** et choisissez son compte dans « Compte de connexion ». Il verra alors les marchés où une tâche lui est affectée et les contrats de son service.
-3. Pour retirer un accès, passez le rôle à **Sans accès**. Pour supprimer définitivement le compte, allez dans Firebase › Authentication.
+3. Pour retirer un accès, cliquez sur **Supprimer** (deux clics) : la personne perd immédiatement tout accès et sa fiche agent est déliée. Son identifiant de connexion reste dans Firebase › Authentication, où vous pouvez l’effacer si vous le souhaitez ; ce n’est pas nécessaire pour la sécurité. Recréer un compte avec la même adresse le réactive.
 
 Si une personne se connecte d’elle-même (compte créé dans la console Firebase), sa demande apparaît dans **Vue d’ensemble** et dans **Comptes** : attribuez-lui un rôle.
 
