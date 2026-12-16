@@ -1,0 +1,68 @@
+rules_version = '2';
+// Règles de sécurité de l'outil de suivi des marchés publics.
+// À coller dans la console Firebase › Firestore Database › Règles, puis « Publier ».
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function profil() {
+      return get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data;
+    }
+    function aUnProfil() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/utilisateurs/$(request.auth.uid));
+    }
+    // Agent ou éditeur : compte autorisé à consulter l'outil
+    function actif() {
+      return aUnProfil() && profil().role in ['agent', 'editeur'];
+    }
+    // Éditeur : voit et modifie tout
+    function editeur() {
+      return aUnProfil() && profil().role == 'editeur';
+    }
+
+    // Comptes : chacun lit le sien ; une personne qui se connecte pour la première fois
+    // ne peut créer que sa propre demande d'accès (rôle « demande », sans droits).
+    match /utilisateurs/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || editeur());
+      allow create: if editeur()
+        || (request.auth != null && request.auth.uid == uid
+            && request.resource.data.role == 'demande'
+            && request.resource.data.email == request.auth.token.email
+            && request.resource.data.agentId == ''
+            && request.resource.data.service == ''
+            && request.resource.data.keys().hasOnly(['email', 'nom', 'role', 'agentId', 'service', 'createdAt']));
+      allow update, delete: if editeur();
+    }
+
+    // Marchés : un agent ne lit que ceux où il a une tâche (liste « membres » tenue à jour par l'outil)
+    match /marches/{id} {
+      allow read: if editeur() || (actif() && request.auth.uid in resource.data.get('membres', []));
+      allow write: if editeur();
+    }
+
+    // Contrats : un agent ne lit que ceux de son service
+    match /contrats/{id} {
+      allow read: if editeur()
+        || (actif() && profil().service != '' && resource.data.get('service', '') == profil().service);
+      allow write: if editeur();
+    }
+
+    // Référentiels partagés : lisibles par tout compte autorisé, modifiables par les éditeurs
+    match /agents/{id} {
+      allow read: if actif();
+      allow write: if editeur();
+    }
+    match /echeances/{id} {
+      allow read: if actif();
+      allow write: if editeur();
+    }
+    match /modeles/{id} {
+      allow read: if actif();
+      allow write: if editeur();
+    }
+    match /config/{id} {
+      allow read: if actif();
+      allow write: if editeur();
+    }
+  }
+}
