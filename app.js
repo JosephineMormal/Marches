@@ -661,7 +661,7 @@ function start(p){
   const db=S.db;const timer=setTimeout(()=>$('#sync').textContent='Base injoignable pour l’instant : données peut-être incomplètes (hors ligne).',10000);
   const err=e=>{clearTimeout(timer);$('#sync').textContent='Connexion à la base interrompue ('+(e?.code||'erreur')+').'};
   const done=col=>{S.loaded.add(col);if(NEED.every(k=>S.loaded.has(k))){clearTimeout(timer);$('#sync').textContent=S.admin?'Synchronisé en direct · éditeur':'Synchronisé · vos marchés uniquement'}};
-  const sub=(q,col,map)=>unsubs.push(q.onSnapshot(s=>{map(s.docs.map(d=>({...d.data(),id:d.id})));if(!s.metadata.fromCache)done(col);render();scheduleSync()},err));
+  const sub=(q,col,map)=>unsubs.push(q.onSnapshot({includeMetadataChanges:true},s=>{map(s.docs.map(d=>({...d.data(),id:d.id})));if(!s.metadata.fromCache)done(col);render();scheduleSync()},err));
   sub(db.collection('agents'),'agents',a=>S.A=a);sub(db.collection('echeances'),'echeances',a=>S.E=a);sub(db.collection('modeles'),'modeles',a=>S.T=a);
   unsubs.push(db.doc('config/services').onSnapshot(s=>{S.SV=(s.exists&&Array.isArray(s.data().services))?s.data().services:[];render()},()=>{}));
   unsubs.push(db.doc('config/options').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().options))S.O=s.data().options;render()},()=>{}));
@@ -687,7 +687,7 @@ if(!window.firebase||!window.FIREBASE_CONFIG||/A_REMPLACER/.test(JSON.stringify(
     if(!u){show('login');$('#sync').textContent='';$('#who').textContent='';return}
     S.me=u.uid;$('#who').textContent=u.email;$('#sync').textContent='Chargement…';
     const ref=S.db.doc('utilisateurs/'+u.uid);
-    unsubs.push(ref.onSnapshot(async s=>{
+    unsubs.push(ref.onSnapshot({includeMetadataChanges:true},async s=>{
       const p=s.exists?s.data():null;
       if(!p){if(s.metadata.fromCache)return;
         try{await ref.set({email:u.email,nom:'',role:'demande',agentId:'',service:'',createdAt:new Date().toISOString()})}catch(e){console.warn('demande',e?.code)}

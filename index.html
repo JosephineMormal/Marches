@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Suivi des marchés publics</title>
+<meta name="color-scheme" content="light">
 <meta name="theme-color" content="#00a862">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
@@ -11,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--soft:light-dark(#5a5f66,#9fb1a8);--line:light-dark(#e3e6e8,#1d3328);--mist:light-dark(#eafaf2,#0e2419);--green:#00a862;--band:light-dark(#00a862,#0b6b40);--red:light-dark(#c8102e,#ff6b7d);--amber:light-dark(#a35a00,#ffb74d);--blue:light-dark(#1f5fbf,#7fb0ff);--card:light-dark(#fff,#0b1a12);--lw:270px}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#fff;--ink:#0b0b10;--soft:#5a5f66;--line:#e3e6e8;--mist:#eafaf2;--green:#00a862;--band:#00a862;--red:#c8102e;--amber:#a35a00;--blue:#1f5fbf;--card:#fff;--lw:270px}
+
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.05;margin:0}
@@ -81,7 +82,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .gg .gl b{font-weight:600}
 .layer{position:absolute;top:0;bottom:0;pointer-events:none;z-index:1}
 .layer .tk{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
-.layer .we{position:absolute;top:0;bottom:0;background:light-dark(rgba(0,0,0,.035),rgba(255,255,255,.04))}
+.layer .we{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.035)}
 .layer .td{position:absolute;top:0;bottom:0;width:2px;background:var(--red)}
 .layer .ec{position:absolute;top:0;bottom:0;border-left:2px dashed var(--amber)}
 .bar{position:absolute;top:10px;height:18px;border-radius:4px;z-index:2}
