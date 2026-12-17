@@ -10,7 +10,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#0b0b10;--soft:#5a5f66;--line:#e3e6e8;--mist:#f2f4ec;--green:#98A869;--green-ink:#5c6a35;--band:#98A869;--red:#c8102e;--amber:#a35a00;--blue:#1f5fbf;--card:#fff;--lw:270px}
+:root{color-scheme:light;--bg:#fff;--ink:#0b0b10;--soft:#5a5f66;--line:#e3e6e8;--mist:#f2f4ec;--green:#98A869;--green-ink:#5c6a35;--band:#98A869;--red:#c8102e;--amber:#a35a00;--blue:#1f5fbf;--card:#fff;--star:#f2c200;--lw:270px}
 
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Aptos,"Aptos Display","Segoe UI",system-ui,sans-serif;overflow-x:clip}
@@ -90,7 +90,8 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .b-late{box-shadow:0 0 0 2px var(--red)}
 .b-ghost{top:30px;height:5px;background:transparent;border:1px dashed var(--soft);border-radius:2px;z-index:1}
 .ms.conf{background:var(--red)}
-.ms.reu{background:var(--amber);border-radius:50%;transform:translateX(-7px)}
+.ms.reu{background:var(--star);border-radius:0;width:16px;height:16px;top:11px;transform:translateX(-8px);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}.gtk .ms.reu{top:6px}
+.star{color:var(--star);text-shadow:0 0 1px #8a6d00}
 .b-done{opacity:.35}
 .b-rec{background:var(--green)}.b-pon{background:var(--soft)}
 .b-opt{background:repeating-linear-gradient(135deg,var(--green) 0 4px,transparent 4px 8px);border:1px solid var(--green)}
@@ -201,7 +202,7 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
   </div>
   <div class="row"><div class="seg" id="ps" role="group" aria-label="Échelle"></div>
     <div class="tools"><button class="sm" id="p-open">Tout déplier</button><button class="sm" id="p-close">Tout replier</button><button class="sm" id="p-today">Aujourd’hui</button></div></div>
-  <div class="legend"><span><i style="background:var(--green)"></i>service marchés</span><span><i style="background:var(--blue)"></i>service prescripteur</span><span><i style="background:var(--ink);transform:rotate(45deg);border-radius:0"></i>jalon (conseil, notification)</span><span><i style="box-shadow:0 0 0 2px var(--red)"></i>en retard</span><span><i style="border:1px dashed var(--soft);height:5px"></i>planning initial (si décalé)</span><span><i style="background:var(--amber);border-radius:50%"></i>réunion marchés / prescripteur</span><span><i style="border-left:2px dashed var(--amber);border-radius:0;width:4px"></i>instance (conseil, bureau…)</span><span><i style="background:var(--red);width:3px;border-radius:0"></i>aujourd’hui</span></div>
+  <div class="legend"><span><i style="background:var(--green)"></i>service marchés</span><span><i style="background:var(--blue)"></i>service prescripteur</span><span><i style="background:var(--ink);transform:rotate(45deg);border-radius:0"></i>jalon (conseil, notification)</span><span><i style="box-shadow:0 0 0 2px var(--red)"></i>en retard</span><span><i style="border:1px dashed var(--soft);height:5px"></i>planning initial (si décalé)</span><span><i style="background:var(--star);border-radius:0;width:13px;height:13px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)"></i>Réunion clé</span><span><i style="border-left:2px dashed var(--amber);border-radius:0;width:4px"></i>instance (conseil, bureau…)</span><span><i style="background:var(--red);width:3px;border-radius:0"></i>aujourd’hui</span></div>
   <div class="gw" id="pg"></div>
 </section></div></div>
 
