@@ -112,7 +112,7 @@ function gantt(el,rows,scale,marks,keep){
   for(const e of marks||[]){const d=pd(e.date);if(d&&d>=start&&d<=end)layer+=`<span class="ec" style="left:${x(d)+Math.round(sc.ppd/2)}px" ></span>`}
   layer+=`<span class="td" style="left:${x(TODAY)+Math.round(sc.ppd/2)}px"></span>`;
   const head=`<div class="gr gh"><div class="gl">${esc(rows.headLabel||'')}</div><div class="gt" style="width:${W}px">${tk.map(([d,l,y])=>`<span class="${y?'y':''}" style="left:${x(d)}px">${esc(l)}</span>`).join('')}${(marks||[]).filter(e=>{const d=pd(e.date);return d&&d>=start&&d<=end}).map(e=>`<span title="${esc((e.libelle||e.type)+' – '+fd(pd(e.date)))}" style="left:${x(pd(e.date))}px;top:18px;color:var(--amber);font-weight:700">▾</span>`).join('')}</div></div>`;
-  const body=rows.map(r=>`<div class="gr${r.group?' gg':''}"${r.attrs||''}><div class="gl">${r.label}</div><div class="gt" style="width:${W}px">${r.bars.map(b=>{
+  const body=rows.map(r=>`<div class="gr${r.group?' gg':''}${r.cls?' '+r.cls:''}"${r.attrs||''}><div class="gl">${r.label}</div><div class="gt" style="width:${W}px">${r.bars.map(b=>{
       if(!b.a)return'';
       if(b.ms)return`<span class="ms ${b.cls||''}" style="left:${x(b.a)+Math.round(sc.ppd/2)}px" title="${esc(b.title||'')}"></span>`;
       return`<span class="bar ${b.cls||''}" style="left:${x(b.a)}px;width:${Math.max(3,Math.round((diff(b.b,b.a)+1)*sc.ppd))}px" title="${esc(b.title||'')}"></span>`}).join('')}</div></div>`).join('');
@@ -202,9 +202,8 @@ function renderPlan(full){
       if(fr&&t.acteur!==fr&&!isMs(t))continue;
       if(fa&&t.agentId!==fa&&!isMs(t))continue;
       const late=lateT(t);
-      const who=t.acteur==='Réunion'?'Réunion marchés / prescripteur':isMs(t)?'Jalon':(nom(t.agentId)||'Non affecté');
       const rt=+t.retard||0;const moved=t.debutPrevu&&(+t.debutPrevu!==+t.debut||+t.finPrevu!==+t.fin);
-      rows.push({attrs:S.admin?` data-k="m" data-id="${esc(m.id)}" style="cursor:pointer"`:'',label:`<span class="tw" title="${esc(t.nom)}">${t.niveau==='sous'?'<span class="t-grey">↳ </span>':''}${!isMs(t)?`<span class="who" style="background:var(${t.acteur==='Marchés'?'--green':'--blue'})"></span>`:t.acteur==='Réunion'?'<span class="t-amber">●</span> ':'◆ '}${esc(t.nom)}</span><span class="sub">${esc(who)}${t.statut!=='À faire'?' · '+esc(t.statut):''}${late?' · <b class="t-red">en retard</b>':''}${rt>0?` · <b class="t-red">+${rt} j</b>`:rt<0?` · <b class="t-green">${rt} j</b>`:''}${t.conflit?` · <b class="t-red">dépassé de ${t.conflit} j</b>`:''}</span>`,
+      rows.push({attrs:S.admin?` data-k="m" data-id="${esc(m.id)}" style="cursor:pointer"`:'',cls:'gtk',label:`<span class="tw" title="${esc(t.nom+(t.agentId?' – '+nom(t.agentId):''))}">${t.niveau==='sous'?'<span class="t-grey">↳ </span>':''}${!isMs(t)?`<span class="who" style="background:var(${t.acteur==='Marchés'?'--green':'--blue'})"></span>`:t.acteur==='Réunion'?'<span class="t-amber">●</span> ':'◆ '}${esc(t.nom)}${t.statut==='Fait'?' <span class="t-grey">✓</span>':''}${late?' <b class="t-red">· en retard</b>':''}${rt>0?` <b class="t-red">· +${rt} j</b>`:rt<0?` <b class="t-green">· ${rt} j</b>`:''}${t.conflit?` <b class="t-red">· dépassé de ${t.conflit} j</b>`:''}</span>`,
         bars:[...(moved&&!isMs(t)&&+t.duree?[{a:t.debutPrevu,b:t.finPrevu,cls:'b-ghost',title:`Prévu initialement : ${fd(t.debutPrevu)} → ${fd(t.finPrevu)}`}]:[]),isMs(t)||!(+t.duree)?{a:t.debut,ms:true,cls:t.conflit?'conf':t.acteur==='Réunion'?'reu':'',title:t.nom+' – '+fd(t.debut)+(t.conflit?` (dépassé de ${t.conflit} j)`:'')}:{a:t.debut,b:t.fin,cls:(t.acteur==='Marchés'?'b-M':'b-P')+(late?' b-late':'')+(t.statut==='Fait'?' b-done':''),title:`${t.nom} : ${fd(t.debut)} → ${fd(t.fin)} (${t.duree} j ${t.unite==='calendaires'?'calendaires':'ouvrés'})`}]});
     }
   }
