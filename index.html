@@ -29,6 +29,7 @@ nav a[aria-current]{background:var(--ink);color:var(--bg)}
 .band .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;padding-block:28px;align-items:center}
 .big{font-size:clamp(64px,11vw,116px)}
 .band p{margin:6px 0 0;font-size:17px}
+.kpis .kw{grid-column:1/-1}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.35);border-radius:10px;overflow:hidden}
 .kpis div{background:var(--band);padding:14px 16px}.kpis .num{font-size:30px;display:block}.kpis span{font-size:14px;opacity:.92}
 section{padding-block:24px}
@@ -172,6 +173,7 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
       <div><span class="num" id="k2">–</span><span>tâches en retard</span></div>
       <div><span class="num" id="k3">–</span><span>contrats en cours</span></div>
       <div><span class="num" id="k4">–</span><span>montant HT des contrats en cours</span></div>
+      <div class="kw"><span class="num" id="k5">–</span><span id="k5t">titulaires différents sur les contrats en cours</span></div>
     </div>
   </div></div>
   <div class="wrap"><section class="cols">

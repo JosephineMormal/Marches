@@ -165,7 +165,9 @@ function renderEnsemble(){
   const act=S.C.filter(c=>{const i=infoC(c);return i.finMax&&i.finMax>=TODAY});
   $('#k1').textContent=S.M.filter(m=>!infoM(m).done).length;
   $('#k2').textContent=S.M.reduce((s,m)=>s+infoM(m).late.length,0);
-  $('#k3').textContent=act.length;$('#k4').textContent=eurK(act.reduce((s,c)=>s+(+c.montantHT||0),0));
+  $('#k3').textContent=act.length;{const norm=t=>String(t||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s.,'’-]+/g,' ').trim();
+    const T=new Map();for(const c of act){const k=norm(c.titulaire);if(k)T.set(k,(T.get(k)||0)+1)}const multi=[...T.values()].filter(n=>n>1).length;
+    $('#k5').textContent=T.size;$('#k5t').textContent=(T.size>1?'titulaires différents':'titulaire')+' sur les contrats en cours'+(multi?` · dont ${multi} avec plusieurs contrats`:'');}$('#k4').textContent=eurK(act.reduce((s,c)=>s+(+c.montantHT||0),0));
   $('#alerts').innerHTML=al.length?al.slice(0,14).map(a=>`<li data-k="${a.k}" data-id="${esc(a.id)}" tabindex="0"><time class="${a.cl}">${fd(a.d)}</time><span><b>${esc(a.t)}</b><span class="sub">${esc(a.o)}</span></span><span class="tag ${a.cl}">${a.k==='c'?'Contrat':a.k==='u'?'Compte':a.k==='s'?'Paramètres':'Marché'}</span></li>`).join(''):'<li class="empty" style="display:block">Rien d’urgent pour le moment.</li>';
   const ne=S.E.filter(e=>pd(e.date)>=TODAY).sort((a,b)=>a.date<b.date?-1:1).slice(0,5);
   $('#next-ec').innerHTML=ne.length?`<ul class="alerts">${ne.map(e=>{const ms=S.M.filter(m=>m.echeanceId===e.id);return`<li style="cursor:default"><time>${fd(pd(e.date))}</time><span><b>${esc(e.libelle||e.type)}</b><span class="sub">${ms.length?esc(ms.map(m=>m.objet).join(' · ')):'aucun marché ancré'}</span></span><span class="tag t-amber">${ms.length}</span></li>`}).join('')}</ul>`:'<p class="note">Aucune instance à venir. Ajoutez-les dans Paramètres.</p>';
