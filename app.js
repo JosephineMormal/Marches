@@ -62,7 +62,9 @@ function recompute(){
 const isMs=t=>t.acteur==='Jalon'||t.acteur==='Réunion';
 const lateT=t=>t.statut!=='Fait'&&t.fin&&t.fin<TODAY&&!isMs(t);
 function infoM(m){
-  const s=SCHED.get(m.id);if(!s||!s.ok)return{s,st:'Date d’ancrage à saisir',cl:'t-grey',late:[]};
+  const s=SCHED.get(m.id);
+  if(m.contratAttribueId&&S.C.some(c=>c.id===m.contratAttribueId))return{s,st:'Attribué',cl:'t-green',late:[],done:true};
+  if(!s||!s.ok)return{s,st:'Date d’ancrage à saisir',cl:'t-grey',late:[]};
   const late=s.T.filter(lateT);const todo=s.T.filter(t=>t.statut!=='Fait'&&!isMs(t));
   let st,cl;
   if(!todo.length){st='Terminé';cl='t-green'}
@@ -421,7 +423,7 @@ function readNew(){const d=cur.d;for(const el of document.querySelectorAll('#nw 
 function openMarche(id){
   const m=S.M.find(x=>x.id===id);if(!m)return;
   cur={kind:'m',id,d:JSON.parse(JSON.stringify(m))};
-  openDlg('Marché : '+m.objet,'<div id="me"></div>',{extra:S.admin?'<button type="button" id="m-del">Supprimer le marché</button><button type="button" id="m-regen">Régénérer depuis le processus type</button>':''});
+  openDlg('Marché : '+m.objet,'<div id="me"></div>',{extra:S.admin?`<button type="button" class="pri" id="m-attr">${m.contratAttribueId&&S.C.some(c=>c.id===m.contratAttribueId)?'Voir le contrat attribué':'Attribuer le marché'}</button><button type="button" id="m-del">Supprimer le marché</button><button type="button" id="m-regen">Régénérer depuis le processus type</button>`:''});
   renderMarche();showMeta(m);
 }
 function renderMarche(){
@@ -483,6 +485,31 @@ function openContrat(id,pre){
   showMeta(c);
 }
 function readContrat(){const o={...cur.d};for(const el of document.querySelectorAll('#dlg-body [name]')){const v=el.value;o[el.name]=['montantHT','reconductionsRestantes','dureeReconductionMois','preavisMois'].includes(el.name)?(v===''?null:+v):v.trim()}return o}
+
+/* Attribution : marché → contrat en cours */
+function openAttrib(m){
+  cur={kind:'attr',id:m.id,m};
+  const s=SCHED.get(m.id);const notif=s?.T?.find(t=>/notification/i.test(t.nom));
+  openDlg('Attribuer : '+m.objet,`<p class="note">Le contrat sera créé dans l’onglet Contrats en cours avec l’objet, le service, la nature, la procédure et le type de besoin du marché. Vous pourrez le compléter ensuite (n° de marché, reconductions…).</p>
+   <div class="fgrid"><label class="two">Nom du titulaire<input name="titulaire" autocomplete="off" list="tits"><datalist id="tits">${[...new Set(S.C.map(c=>c.titulaire).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join('')}</datalist></label>
+   <label>Montant (€ HT)<input name="montantHT" type="number" min="0" step="any" value="${esc(m.montant??'')}"></label>
+   <label>Date de démarrage<input name="dateDebut" type="date" value="${esc(iso(notif?.fin)||'')}"></label>
+   <label>Date de fin<input name="dateFin" type="date"></label></div>`,{ok:'Créer le contrat',extra:'<button type="button" id="at-back">Retour au marché</button>'});
+}
+$('#frm').addEventListener('click',e=>{if(e.target.id==='at-back'&&cur?.kind==='attr'){const id=cur.id;close();openMarche(id)}});
+async function saveAttrib(){
+  const m=cur.m;const v=k=>($('#dlg-body [name="'+k+'"]')?.value||'').trim();
+  const tit=v('titulaire'),mt=v('montantHT'),deb=v('dateDebut'),fin=v('dateFin');
+  if(!tit)return toast('Le nom du titulaire est obligatoire.');
+  if(!deb||!fin)return toast('Renseignez les dates de démarrage et de fin.');
+  if(fin<deb)return toast('La date de fin doit suivre la date de démarrage.');
+  const tpl=tplOf(m.modele);const id='c'+rid();
+  const c={numero:'',objet:m.objet,service:m.service||'',nature:m.nature||'Services',type:m.besoin||'Récurrent',procedure:tpl?.nom||m.procedure||'',modele:m.modele||'',
+    titulaire:tit,montantHT:mt===''?null:+mt,dateDebut:deb,dateFin:fin,reconductionsRestantes:0,dureeReconductionMois:12,preavisMois:3,marcheId:m.id,notes:''};
+  if(!await put('contrats/'+id,c))return;
+  const{id:_,...mb}=m;await put('marches/'+m.id,{...mb,contratAttribueId:id});
+  toast('Contrat créé dans Contrats en cours.');close();
+}
 
 /* Agent */
 function openAgent(id){
@@ -549,6 +576,7 @@ $('#frm').addEventListener('click',async e=>{
     if(t.id==='m-regen'){if(!t.dataset.c){t.dataset.c=1;t.textContent='Confirmer : remplacer les tâches';return}const tpl=tplOf(d.modele);if(!tpl)return toast('Processus type introuvable.');
       const p={...(d.params||{})};p.gm=p.gm||d.taches.find(x=>x.acteur==='Marchés'&&x.agentId)?.agentId||'';p.ref=p.ref||d.taches.find(x=>x.acteur==='Prescripteur'&&x.agentId)?.agentId||'';
       d.taches=withMeetings(generate(tpl,p));t.textContent='Tâches régénérées';delete t.dataset.c;renderMarche()}
+    if(t.id==='m-attr'){const m=S.M.find(x=>x.id===cur.id);if(!m)return;const ex=m.contratAttribueId&&S.C.find(c=>c.id===m.contratAttribueId);close();if(ex)openContrat(ex.id);else openAttrib(m);return}
     if(t.id==='m-del'){if(!t.dataset.c){t.dataset.c=1;t.textContent='Confirmer la suppression';return}try{await S.db.doc('marches/'+cur.id).delete();toast('Marché supprimé.');close()}catch{toast('Suppression refusée.')}}
   }
   if(cur.kind==='c'&&S.admin){
@@ -571,6 +599,7 @@ $('#frm').addEventListener('submit',async e=>{e.preventDefault();if(!cur||!S.adm
       echeanceId:ao?d.echeanceId:'',ancreDate:ao?'':d.ancreDate,params:{options:d.options,gm:d.gm,ref:d.ref},taches:newPlan(),notes:''};
     const id='m'+rid();if(await put('marches/'+id,body)){S.open.add(id);toast('Marché créé : ajustez ses tâches si besoin.');close();location.hash='#planification'}}
   else if(cur.kind==='m'){readMarcheHead();const{id,...b}=cur.d;if(b.montant!==''&&b.montant!=null)b.montant=+b.montant;if(await put('marches/'+cur.id,b)){toast('Marché enregistré.');close()}}
+  else if(cur.kind==='attr'){await saveAttrib()}
   else if(cur.kind==='c'){const o=readContrat();if(!o.objet)return toast('L’objet est obligatoire.');const{id,...b}=o;if(await put('contrats/'+(cur.id||'c'+rid()),b)){toast('Contrat enregistré.');close()}}
   else if(cur.kind==='a'){readAgent();const d=cur.d;if(!d.nom)return toast('Le nom est obligatoire.');d.absences=(d.absences||[]).filter(x=>x.du&&x.au);const{id,...b}=d;if(await put('agents/'+(cur.id||'a'+rid()),b)){toast('Agent enregistré.');close()}}
 });
