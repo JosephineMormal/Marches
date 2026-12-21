@@ -37,6 +37,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dpBox.hidden){dpCl
 addEventListener('scroll',()=>dpPlace(),true);addEventListener('resize',dpPlace);
 
 const JOURS=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+const LOCS=['Pays de Mormal','Département','Région','National'];
 const NATURES=["Fournitures","Services","Travaux","Prestations intellectuelles"];
 const STATUTS=["À faire","En cours","Fait"];
 const ACTEURS=[["Marchés","Service marchés"],["Prescripteur","Service prescripteur"],["Jalon","Jalon"],["Réunion","Réunion marchés / prescripteur"]];
@@ -477,14 +478,14 @@ function openContrat(id,pre){
     <label>Nature<select name="nature"${ro}>${opts(NATURES,d.nature)}</select></label>
     <label>Type de besoin<select name="type"${ro}>${opts(['Récurrent','Ponctuel'],d.type||'Récurrent')}</select></label>
     ${f('procedure','Procédure de passation')}<label>Processus type pour le renouvellement<select name="modele"${ro}>${opts(T.map(t=>[t.id,t.nom]),d.modele,'–')}</select></label>
-    ${f('titulaire','Titulaire')}${f('montantHT','Montant HT sur toute la durée (€)','number')}${f('dateDebut','Date de notification','date')}${f('dateFin','Fin de la période en cours','date')}
+    ${f('titulaire','Titulaire')}<label>Localisation du titulaire<select name="localisation"${ro}>${opts(LOCS,d.localisation,'Non renseignée')}</select></label><div class="lab"><span>Taille de l’entreprise</span><label class="chk"><input type="checkbox" name="pme"${d.pme?' checked':''}${ro}>Le titulaire est une PME</label></div>${f('montantHT','Montant HT sur toute la durée (€)','number')}${f('dateDebut','Date de notification','date')}${f('dateFin','Fin de la période en cours','date')}
     ${f('reconductionsRestantes','Reconductions restantes','number')}${f('dureeReconductionMois','Durée d’une reconduction (mois)','number')}${f('preavisMois','Préavis de non-reconduction (mois)','number')}
     <label class="full">Notes<textarea name="notes" rows="2"${ro}>${esc(d.notes)}</textarea></label></div>
     ${i?`<div class="calc">Terme définitif : <b>${fd(i.finMax)}</b>${i.dec?` · décision de reconduction avant le <b>${fd(i.dec)}</b>`:''} · situation : <span class="${i.cl}">${esc(i.st)}</span>${i.lie?' · renouvellement : '+esc(i.lie.objet):''}</div>`:''}`,
     {extra:S.admin&&c?`<button type="button" id="c-del">Supprimer</button>${i.reco?'<button type="button" id="c-reco">Reconduire</button><button type="button" id="c-noreco">Ne pas reconduire</button>':''}${i.rec&&!i.lie?'<button type="button" id="c-renew">Planifier le renouvellement</button>':''}`:''});
   showMeta(c);
 }
-function readContrat(){const o={...cur.d};for(const el of document.querySelectorAll('#dlg-body [name]')){const v=el.value;o[el.name]=['montantHT','reconductionsRestantes','dureeReconductionMois','preavisMois'].includes(el.name)?(v===''?null:+v):v.trim()}return o}
+function readContrat(){const o={...cur.d};for(const el of document.querySelectorAll('#dlg-body [name]')){if(el.type==='checkbox'){o[el.name]=el.checked;continue}const v=el.value;o[el.name]=['montantHT','reconductionsRestantes','dureeReconductionMois','preavisMois'].includes(el.name)?(v===''?null:+v):v.trim()}return o}
 
 /* Attribution : marché → contrat en cours */
 function openAttrib(m){
@@ -493,6 +494,8 @@ function openAttrib(m){
   openDlg('Attribuer : '+m.objet,`<p class="note">Le contrat sera créé dans l’onglet Contrats en cours avec l’objet, le service, la nature, la procédure et le type de besoin du marché. Vous pourrez le compléter ensuite (n° de marché, reconductions…).</p>
    <div class="fgrid"><label class="two">Nom du titulaire<input name="titulaire" autocomplete="off" list="tits"><datalist id="tits">${[...new Set(S.C.map(c=>c.titulaire).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join('')}</datalist></label>
    <label>Montant (€ HT)<input name="montantHT" type="number" min="0" step="any" value="${esc(m.montant??'')}"></label>
+   <label>Localisation du titulaire<select name="localisation">${opts(LOCS,'','Non renseignée')}</select></label>
+   <div class="lab"><span>Taille de l’entreprise</span><label class="chk"><input type="checkbox" name="pme">Le titulaire est une PME</label></div>
    <label>Date de démarrage<input name="dateDebut" type="date" value="${esc(iso(notif?.fin)||'')}"></label>
    <label>Date de fin<input name="dateFin" type="date"></label></div>`,{ok:'Créer le contrat',extra:'<button type="button" id="at-back">Retour au marché</button>'});
 }
@@ -505,7 +508,7 @@ async function saveAttrib(){
   if(fin<deb)return toast('La date de fin doit suivre la date de démarrage.');
   const tpl=tplOf(m.modele);const id='c'+rid();
   const c={numero:'',objet:m.objet,service:m.service||'',nature:m.nature||'Services',type:m.besoin||'Récurrent',procedure:tpl?.nom||m.procedure||'',modele:m.modele||'',
-    titulaire:tit,montantHT:mt===''?null:+mt,dateDebut:deb,dateFin:fin,reconductionsRestantes:0,dureeReconductionMois:12,preavisMois:3,marcheId:m.id,notes:''};
+    titulaire:tit,localisation:v('localisation'),pme:!!$('#dlg-body [name="pme"]')?.checked,montantHT:mt===''?null:+mt,dateDebut:deb,dateFin:fin,reconductionsRestantes:0,dureeReconductionMois:12,preavisMois:3,marcheId:m.id,notes:''};
   if(!await put('contrats/'+id,c))return;
   const{id:_,...mb}=m;await put('marches/'+m.id,{...mb,contratAttribueId:id});
   toast('Contrat créé dans Contrats en cours.');close();
@@ -617,7 +620,7 @@ $('#add-m').onclick=()=>openNew();$('#add-c').onclick=()=>openContrat(null);$('#
 /* copier pour Excel */
 const tsv=rows=>rows.map(r=>r.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
 async function copy(txt){try{await navigator.clipboard.writeText(txt);toast('Copié : collez dans Excel.')}catch{toast('Copie impossible dans ce navigateur.')}}
-$('#cp-c').onclick=()=>copy(tsv([["N°","Objet","Service","Type","Nature","Procédure","Titulaire","Montant HT","Début","Fin période","Reconductions restantes","Terme définitif","Situation"],...cFiltered().map(([c,i])=>[c.numero,c.objet,c.service,c.type,c.nature,c.procedure,c.titulaire,c.montantHT,fd(i.deb),fd(i.fin),i.reco,fd(i.finMax),i.st])]));
+$('#cp-c').onclick=()=>copy(tsv([["N°","Objet","Service","Type","Nature","Procédure","Titulaire","PME","Localisation du titulaire","Montant HT","Début","Fin période","Reconductions restantes","Terme définitif","Situation"],...cFiltered().map(([c,i])=>[c.numero,c.objet,c.service,c.type,c.nature,c.procedure,c.titulaire,c.pme?'Oui':(c.pme===false?'Non':''),c.localisation||'',c.montantHT,fd(i.deb),fd(i.fin),i.reco,fd(i.finMax),i.st])]));
 $('#cp-p').onclick=()=>{const r=[["Marché","Service","Procédure","Tâche","Qui","Agent","Début prévu","Fin prévue","Début (réel ou recalé)","Fin (réelle ou recalée)","Retard (j)","Durée","Unité","Statut"]];for(const m of S.M){const s=SCHED.get(m.id);for(const t of s?.T||[])r.push([m.objet,m.service,tplOf(m.modele)?.nom||m.procedure,t.nom,t.acteur,nom(t.agentId),fd(t.debutPrevu),fd(t.finPrevu),fd(t.debut),fd(t.fin),t.retard||0,t.duree,t.unite,t.statut])}copy(tsv(r))};
 
 /* ---------- comptes et droits d'accès ---------- */
