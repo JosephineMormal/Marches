@@ -14,6 +14,7 @@ Compter environ 30 minutes pour la première mise en place. Aucune ligne de comm
 | `seed-data.js` | Procédures types, options, services et jeu d’exemple fictif, chargeables au premier lancement |
 | `manifest.json`, `sw.js`, `icons/` | Installation comme application Chrome et ouverture hors connexion |
 | `lib/` | Bibliothèque Firebase 13.5.1 (copie officielle, licence Apache 2.0), embarquée pour fonctionner sans dépendre d’un site externe |
+| `fonts/` | Police Manrope (licence SIL Open Font License, fichier `OFL-Manrope.txt`) |
 
 ## 1. Créer le projet Firebase
 
@@ -68,15 +69,17 @@ L’outil ne peut pas se donner lui-même le premier droit d’éditeur. Cette o
    - **Charger les paramètres par défaut** : procédures types, options et services.
    - ou **Charger aussi les données d’exemple** : ajoute en plus des agents, instances, marchés et contrats fictifs pour découvrir l’outil. Vous pourrez les supprimer ensuite depuis l’outil.
 
-## 7. Comptes des autres utilisateurs
+## 7. Agents et accès des autres utilisateurs
 
-Dans **Paramètres › Comptes** :
+Tout se gère dans **Paramètres › Agents**, une ligne par personne :
 
-1. Saisissez l’e-mail, le nom et le rôle (Agent ou Éditeur), puis **Créer le compte**. La personne reçoit un e-mail pour choisir son mot de passe. Pensez à lui dire de vérifier ses courriers indésirables.
-2. Pour un **agent**, ouvrez sa fiche dans **Paramètres › Agents et profils** et choisissez son compte dans « Compte de connexion ». Il verra alors les marchés où une tâche lui est affectée et les contrats de son service.
-3. Pour retirer un accès, cliquez sur **Supprimer** (deux clics) : la personne perd immédiatement tout accès et sa fiche agent est déliée. Son identifiant de connexion reste dans Firebase › Authentication, où vous pouvez l’effacer si vous le souhaitez ; ce n’est pas nécessaire pour la sécurité. Recréer un compte avec la même adresse le réactive.
+1. Pour ajouter quelqu’un, renseignez son adresse e-mail (facultative), son nom, son rôle, son service et son équipe, puis cliquez sur **Ajouter**. S’il y a une adresse, la personne reçoit un e-mail pour choisir son mot de passe. Pensez à lui dire de vérifier ses courriers indésirables.
+2. Pour donner un accès à un agent existant, saisissez son adresse dans la colonne « Adresse e-mail ».
+3. Le **rôle** se change directement dans le tableau : Agent (consulte les marchés où il a une tâche et les contrats de son service), Éditeur (voit et modifie tout) ou Sans accès.
+4. Cliquez sur le **nom** pour renseigner les jours non travaillés et les absences.
+5. **Supprimer** (deux clics) retire immédiatement tout accès. Son identifiant de connexion reste dans Firebase › Authentication, où vous pouvez l’effacer si vous le souhaitez.
 
-Si une personne se connecte d’elle-même (compte créé dans la console Firebase), sa demande apparaît dans **Vue d’ensemble** et dans **Comptes** : attribuez-lui un rôle.
+Si une personne se connecte d’elle-même, sa demande apparaît en haut du tableau et dans la Vue d’ensemble : attribuez-lui un rôle, sa fiche agent est alors créée automatiquement.
 
 ## 8. Installer l’application dans Chrome
 

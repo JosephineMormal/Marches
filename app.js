@@ -36,13 +36,14 @@ document.addEventListener('click',e=>{const el=e.target.closest?.('input.dp');if
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dpBox.hidden){dpClose();e.stopPropagation()}},true);
 addEventListener('scroll',()=>dpPlace(),true);addEventListener('resize',dpPlace);
 
-const JOURS=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+const JOURS=['Dim.','Lun.','Mar.','Mer.','Jeu.','Ven.','Sam.'];
 const LOCS=['Pays de Mormal','Département','Région','National'];
 const NATURES=["Fournitures","Services","Travaux","Prestations intellectuelles"];
 const STATUTS=["À faire","En cours","Fait"];
 const ACTEURS=[["Marchés","Service marchés"],["Prescripteur","Service prescripteur"],["Jalon","Jalon"],["Réunion","Réunion marchés / prescripteur"]];
 const CONDS=[["toujours","Toujours"],["visite","Si visite de site"],["negociation","Si négociation"],["lots","Si plusieurs lots"],["complexe","Si marché complexe"]];
-const ECTYPES=["Conseil communautaire","Bureau communautaire","Commission d’appel d’offres","Autre"];
+const ECTYPES=["Conseil communautaire","Envoi des délibérations","Commission d’appel d’offres"];
+const ecCls=t=>t==="Conseil communautaire"?"ev-c":t==="Envoi des délibérations"?"ev-d":t==="Commission d’appel d’offres"?"ev-a":"ev-o";
 
 const OPT0=[{id:'negociation',nom:'Négociation'},{id:'sourcing',nom:'Sourcing'},{id:'benchmark',nom:'Benchmark'}];
 const S={SV:[],O:OPT0,admin:null,me:null,db:null,auth:null,profil:null,M:[],C:[],A:[],E:[],T:[],U:[],loaded:new Set(),
@@ -161,23 +162,23 @@ function renderEnsemble(){
     for(const t of i.s.T)if(t.statut==='À faire'&&!isMs(t)&&t.debut>=TODAY&&t.debut<=addD(TODAY,14))al.push({d:t.debut,t:'À démarrer : '+t.nom,o:m.objet+(t.agentId?' · '+nom(t.agentId):' · non affecté'),cl:'t-amber',k:'m',id:m.id});}
   for(const c of S.C){const i=infoC(c);if(i.txt)al.push({d:i.date,t:i.txt,o:(c.numero?c.numero+' · ':'')+c.objet,cl:i.cl,k:'c',id:c.id})}
   if(S.loaded.has('modeles')&&!S.T.length)al.push({d:null,t:'Premier lancement : chargez les procédures types',o:'Paramètres › Premier lancement (et, si vous le souhaitez, le jeu d’exemple fictif)',cl:'t-amber',k:'s',id:'seed'});
-  for(const u of S.U)if(u.role==='demande')al.push({d:null,t:'Demande d’accès : '+(u.nom||u.email),o:u.email+' · attribuez un rôle dans Paramètres › Comptes',cl:'t-amber',k:'u',id:u.id});
+  for(const u of S.U)if(u.role==='demande')al.push({d:null,t:'Demande d’accès : '+(u.nom||u.email),o:u.email+' · attribuez un rôle dans Paramètres › Agents',cl:'t-amber',k:'u',id:u.id});
   al.sort((a,b)=>(a.d||0)-(b.d||0));
   const n=al.filter(a=>a.cl==='t-red'||!a.d||a.d<=addM(TODAY,3)).length;
-  $('#h-n').textContent=n;$('#h-t').textContent=n>1?'points d’attention dans les 3 prochains mois':'point d’attention dans les 3 prochains mois';
+  $('#h-n').textContent=n;$('#h-t').textContent=n>1?'Points d’attention dans les 3 prochains mois':'Point d’attention dans les 3 prochains mois';
   const act=S.C.filter(c=>{const i=infoC(c);return i.finMax&&i.finMax>=TODAY});
   $('#k1').textContent=S.M.filter(m=>!infoM(m).done).length;
   $('#k2').textContent=S.M.reduce((s,m)=>s+infoM(m).late.length,0);
   $('#k3').textContent=act.length;{const norm=t=>String(t||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s.,'’-]+/g,' ').trim();
     const T=new Map();for(const c of act){const k=norm(c.titulaire);if(k)T.set(k,(T.get(k)||0)+1)}const multi=[...T.values()].filter(n=>n>1).length;
-    $('#k5').textContent=T.size;$('#k5t').textContent=(T.size>1?'titulaires différents':'titulaire')+' sur les contrats en cours'+(multi?` · dont ${multi} avec plusieurs contrats`:'');}$('#k4').textContent=eurK(act.reduce((s,c)=>s+(+c.montantHT||0),0));
+    $('#k5').textContent=T.size;$('#k5t').textContent=(T.size>1?'Titulaires différents':'Titulaire')+' sur les contrats en cours'+(multi?` · dont ${multi} avec plusieurs contrats`:'');}$('#k4').textContent=eurK(act.reduce((s,c)=>s+(+c.montantHT||0),0));
   $('#alerts').innerHTML=al.length?al.slice(0,14).map(a=>`<li data-k="${a.k}" data-id="${esc(a.id)}" tabindex="0"><time class="${a.cl}">${fd(a.d)}</time><span><b>${esc(a.t)}</b><span class="sub">${esc(a.o)}</span></span><span class="tag ${a.cl}">${a.k==='c'?'Contrat':a.k==='u'?'Compte':a.k==='s'?'Paramètres':'Marché'}</span></li>`).join(''):'<li class="empty" style="display:block">Rien d’urgent pour le moment.</li>';
   const ne=S.E.filter(e=>pd(e.date)>=TODAY).sort((a,b)=>a.date<b.date?-1:1).slice(0,5);
-  $('#next-ec').innerHTML=ne.length?`<ul class="alerts">${ne.map(e=>{const ms=S.M.filter(m=>m.echeanceId===e.id);return`<li style="cursor:default"><time>${fd(pd(e.date))}</time><span><b>${esc(e.libelle||e.type)}</b><span class="sub">${ms.length?esc(ms.map(m=>m.objet).join(' · ')):'aucun marché ancré'}</span></span><span class="tag t-amber">${ms.length}</span></li>`}).join('')}</ul>`:'<p class="note">Aucune instance à venir. Ajoutez-les dans Paramètres.</p>';
+  $('#next-ec').innerHTML=ne.length?`<ul class="alerts">${ne.map(e=>{const ms=S.M.filter(m=>m.echeanceId===e.id);return`<li style="cursor:default"><time>${fd(pd(e.date))}</time><span><b>${esc(e.type)}</b><span class="sub">${ms.length?esc(ms.map(m=>m.objet).join(' · ')):'Aucun marché ancré'}</span></span><span class="tag t-amber">${ms.length}</span></li>`}).join('')}</ul>`:'<p class="note">Aucune instance à venir. Ajoutez-les dans Paramètres.</p>';
   const end=addD(TODAY,30);const ch={};
   for(const m of S.M){const s=SCHED.get(m.id);if(!s?.ok)continue;for(const t of s.T){if(t.statut==='Fait'||!t.agentId||isMs(t)||t.debut>end||t.fin<TODAY)continue;const a=agent(t.agentId);if(!a)continue;ch[a.id]=ch[a.id]||{n:0,a};ch[a.id].n++}}
   const L=Object.values(ch).sort((a,b)=>b.n-a.n);const mx=Math.max(1,...L.map(x=>x.n));
-  $('#charge').innerHTML=L.map(({a,n})=>`<div><span>${esc(a.nom)}</span><span class="b"><i style="width:${n/mx*100}%;background:var(${a.equipe==='Marchés'?'--green':'--blue'})"></i></span><b>${n}</b></div>`).join('')||'<p class="note">Aucune tâche dans les 30 prochains jours.</p>';
+  $('#charge').innerHTML=L.map(({a,n})=>`<div><span>${esc(a.nom)}</span><span class="b"><i style="width:${n/mx*100}%;background:var(${a.equipe==='Marchés'?'--green':'--rose'})"></i></span><b>${n}</b></div>`).join('')||'<p class="note">Aucune tâche dans les 30 prochains jours.</p>';
 }
 
 /* ---------- planification ---------- */
@@ -206,7 +207,7 @@ function renderPlan(full){
       if(fa&&t.agentId!==fa&&!isMs(t))continue;
       const late=lateT(t);
       const rt=+t.retard||0;const moved=t.debutPrevu&&(+t.debutPrevu!==+t.debut||+t.finPrevu!==+t.fin);
-      rows.push({attrs:S.admin?` data-k="m" data-id="${esc(m.id)}" style="cursor:pointer"`:'',cls:'gtk',label:`<span class="tw" title="${esc(t.nom+(t.agentId?' – '+nom(t.agentId):''))}">${t.niveau==='sous'?'<span class="t-grey">↳ </span>':''}${!isMs(t)?`<span class="who" style="background:var(${t.acteur==='Marchés'?'--green':'--blue'})"></span>`:t.acteur==='Réunion'?'<span class="star">★</span> ':'◆ '}${esc(t.nom)}${t.statut==='Fait'?' <span class="t-grey">✓</span>':''}${late?' <b class="t-red">· en retard</b>':''}${rt>0?` <b class="t-red">· +${rt} j</b>`:rt<0?` <b class="t-green">· ${rt} j</b>`:''}${t.conflit?` <b class="t-red">· dépassé de ${t.conflit} j</b>`:''}</span>`,
+      rows.push({attrs:S.admin?` data-k="m" data-id="${esc(m.id)}" style="cursor:pointer"`:'',cls:'gtk',label:`<span class="tw" title="${esc(t.nom+(t.agentId?' – '+nom(t.agentId):''))}">${t.niveau==='sous'?'<span class="t-grey">↳ </span>':''}${!isMs(t)?`<span class="who" style="background:var(${t.acteur==='Marchés'?'--green':'--rose'})"></span>`:t.acteur==='Réunion'?'<span class="star">★</span> ':'<span class="dot"></span>'}${esc(t.nom)}${t.statut==='Fait'?' <span class="t-grey">✓</span>':''}${late?' <b class="t-red">· en retard</b>':''}${rt>0?` <b class="t-red">· +${rt} j</b>`:rt<0?` <b class="t-green">· ${rt} j</b>`:''}${t.conflit?` <b class="t-red">· dépassé de ${t.conflit} j</b>`:''}</span>`,
         bars:[...(moved&&!isMs(t)&&+t.duree?[{a:t.debutPrevu,b:t.finPrevu,cls:'b-ghost',title:`Prévu initialement : ${fd(t.debutPrevu)} → ${fd(t.finPrevu)}`}]:[]),isMs(t)||!(+t.duree)?{a:t.debut,ms:true,cls:t.conflit?'conf':t.acteur==='Réunion'?'reu':'',title:t.nom+' – '+fd(t.debut)+(t.conflit?` (dépassé de ${t.conflit} j)`:'')}:{a:t.debut,b:t.fin,cls:(t.acteur==='Marchés'?'b-M':'b-P')+(late?' b-late':'')+(t.statut==='Fait'?' b-done':''),title:`${t.nom} : ${fd(t.debut)} → ${fd(t.fin)} (${t.duree} j ${t.unite==='calendaires'?'calendaires':'ouvrés'})`}]});
     }
   }
@@ -253,40 +254,71 @@ $('#cv').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.cview=b.datase
 
 /* ---------- équipe ---------- */
 async function renderEquipe(){
-  const names={};for(const a of S.A)if(a.userId){const u=compte(a.userId);names[a.userId]=u?(u.nom||u.email):''}
-  renderComptes();
-  $('#at tbody').innerHTML=[...S.A].sort((a,b)=>(a.equipe+a.nom).localeCompare(b.equipe+b.nom)).map(a=>{
-    const abs=(a.absences||[]).filter(x=>x.au>=iso(TODAY)).sort((x,y)=>x.du<y.du?-1:1);
-    let n=0;for(const m of S.M){const s=SCHED.get(m.id);for(const t of s?.T||[])if(t.agentId===a.id&&t.statut!=='Fait'&&!isMs(t))n++}
-    return`<tr class="click" data-k="a" data-id="${esc(a.id)}" tabindex="0"><td><b>${esc(a.nom)}</b><span class="sub">${esc(a.service||'')}</span></td><td>${esc(a.fonction||'–')}</td><td>${a.equipe==='Marchés'?'Service marchés':'Service prescripteur'}</td><td>${a.userId?esc(names[a.userId]||'compte lié'):'<span class="t-grey">non lié</span>'}</td><td>${(a.joursOff||[]).map(j=>JOURS[j]).join(', ')||'–'}</td><td>${abs.slice(0,2).map(x=>esc(fds(pd(x.du))+' → '+fds(pd(x.au)))).join('<br>')||'–'}</td><td class="r">${n}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">Aucun agent.</td></tr>';
+  if(document.activeElement?.matches('#at input'))return;
+  const sv=services();const ld=$('#seed-box');if(ld)ld.hidden=!(S.admin&&S.loaded.has('modeles')&&!S.T.length);
+  const fs=$('#ag-form [name=service]');if(fs&&document.activeElement!==fs){const c=fs.value;fs.innerHTML=opts(sv,c,'Service…')}
+  const rows=[...S.A].sort((a,b)=>(a.equipe===b.equipe?0:a.equipe==='Marchés'?-1:1)||a.nom.localeCompare(b.nom)).map(a=>{
+    const u=a.userId?compte(a.userId):null;const live=u&&u.role!=='supprime';const self=a.userId===S.me;
+    const abs=(a.absences||[]).filter(x=>x.au>=iso(TODAY));const indis=[(a.joursOff||[]).length?'temps partiel':'',abs.length?abs.length+' absence'+(abs.length>1?'s':'')+' à venir':''].filter(Boolean).join(' · ');
+    return`<tr><td>${live?`<b>${esc(u.email)}</b>${u.role==='demande'?'<span class="sub t-amber">Demande d’accès en attente</span>':''}`:`<input type="email" data-mail="${esc(a.id)}" placeholder="Ajouter un e-mail" aria-label="Adresse e-mail de ${esc(a.nom)}">`}</td>
+     <td><button type="button" class="nm" data-k="a" data-id="${esc(a.id)}">${esc(a.nom)}</button>${indis?`<span class="sub">${esc(indis)}</span>`:''}</td>
+     <td>${live?`<select data-role="${esc(u.id)}"${self?' disabled title="Vous ne pouvez pas modifier votre propre rôle"':''} aria-label="Rôle">${opts(ROLES,u.role)}</select>`:'<span class="t-grey">Sans accès</span>'}</td>
+     <td><select data-ags="${esc(a.id)}" aria-label="Service">${opts(services([a.service]),a.service,'Choisir…')}</select></td>
+     <td><select data-age="${esc(a.id)}" aria-label="Équipe">${opts(ACTEURS.slice(0,2),a.equipe)}</select></td>
+     <td class="r" style="white-space:nowrap">${live?`<button type="button" class="sm" data-reset="${esc(u.email)}" title="Envoyer un lien pour choisir un nouveau mot de passe">Mot de passe</button> `:''}${self?'':`<button type="button" class="sm" data-rmag="${esc(a.id)}">Supprimer</button>`}</td></tr>`});
+  const orph=S.U.filter(u=>u.role!=='supprime'&&!S.A.some(a=>a.userId===u.id)).map(u=>`<tr><td><b>${esc(u.email)}</b><span class="sub t-amber">${u.role==='demande'?'Demande d’accès en attente':'Fiche agent en cours de création'}</span></td><td>${esc(u.nom||'–')}</td>
+     <td><select data-role="${esc(u.id)}"${u.id===S.me?' disabled':''} aria-label="Rôle">${opts(ROLES,u.role)}</select></td><td colspan="2" class="note">La fiche agent est créée dès qu’un rôle Agent ou Éditeur est attribué.</td>
+     <td class="r">${u.id===S.me?'':`<button type="button" class="sm" data-rmu="${esc(u.id)}">Supprimer</button>`}</td></tr>`);
+  $('#at tbody').innerHTML=[...orph,...rows].join('')||'<tr><td colspan="6" class="empty">Aucun agent.</td></tr>';
 }
+
+/* ---------- calendrier des instances ---------- */
+const MOIS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+function renderCal(){
+  const liste=(S.ecv||'liste')==='liste';$('#et-wrap').hidden=!liste;$('#ec-cal').hidden=liste;
+  document.querySelectorAll('#ec-v [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(S.ecv||'liste')));
+  if(liste)return;const y=S.ecy||TODAY.getFullYear();const by={};for(const e of S.E)(by[e.date]=by[e.date]||[]).push(e);
+  let h=`<div class="ycal-h"><button type="button" class="ico" data-ecy="-1" aria-label="Année précédente">‹</button><b>${y}</b><button type="button" class="ico" data-ecy="1" aria-label="Année suivante">›</button>
+    <div class="legend" style="margin:0 0 0 12px">${ECTYPES.map(t=>`<span><i class="${ecCls(t)}" style="border-radius:50%"></i>${esc(t)}</span>`).join('')}</div></div><div class="ycal">`;
+  for(let m=0;m<12;m++){const first=(new Date(y,m,1).getDay()+6)%7,nd=new Date(y,m+1,0).getDate();let g='<i>L</i><i>M</i><i>M</i><i>J</i><i>V</i><i>S</i><i>D</i>'+'<span></span>'.repeat(first);const li=[];
+    for(let d=1;d<=nd;d++){const dt=new Date(y,m,d),k=iso(dt),ev=by[k]||[];const we=dt.getDay()===0||dt.getDay()===6||window.CORE.isHoliday(dt);
+      if(ev.length){g+=`<span class="ev ${ecCls(ev[0].type)}${k===iso(TODAY)?' td':''}" title="${esc(ev.map(e=>e.type).join(' · '))}">${d}</span>`;ev.forEach(e=>li.push(`${d} : ${esc(e.type)}`))}
+      else g+=`<button type="button" class="${we?'we':''}${k===iso(TODAY)?' td':''}" data-ecd="${k}" title="Ajouter une instance le ${fd(dt)}">${d}</button>`}
+    h+=`<div class="mo"><b>${MOIS[m]}</b><div class="g">${g}</div>${li.length?`<ul class="ylist">${li.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`}
+  $('#ec-cal').innerHTML=h+'</div>';
+}
+$('#ec-v').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.ecv=b.dataset.v;renderCal()}};
+$('#ec-cal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ecy){S.ecy=(S.ecy||TODAY.getFullYear())+(+b.dataset.ecy);renderCal()}
+  if(b.dataset.ecd){const f=$('#ec-form');f.elements.date.value=b.dataset.ecd;f.scrollIntoView({block:'center'});f.elements.type.focus();toast('Choisissez le type d’instance puis cliquez sur « Ajouter l’instance ».')}});
 
 /* ---------- paramètres ---------- */
 function renderParams(){
   $('#et tbody').innerHTML=[...S.E].sort((a,b)=>a.date<b.date?-1:1).map(e=>{const ms=S.M.filter(m=>m.echeanceId===e.id);const past=pd(e.date)<TODAY;
-    return`<tr${past?' style="opacity:.6"':''}><td><input type="date" data-ec="${esc(e.id)}" data-k="date" value="${esc(e.date)}" aria-label="Date"></td><td><input data-ec="${esc(e.id)}" data-k="libelle" value="${esc(e.libelle||'')}" aria-label="Libellé"><select data-ec="${esc(e.id)}" data-k="type" aria-label="Type" style="margin-top:4px">${opts(ECTYPES,e.type)}</select></td><td>${ms.map(m=>esc(m.objet)).join('<br>')||'–'}</td><td><button type="button" class="sm" data-del-ec="${esc(e.id)}"${ms.length?' disabled title="Des marchés sont ancrés sur cette date"':''}>Supprimer</button></td></tr>`}).join('')||'<tr><td colspan="4" class="empty">Aucune échéance.</td></tr>';
+    return`<tr${past?' style="opacity:.6"':''}><td><input type="date" data-ec="${esc(e.id)}" data-k="date" value="${esc(e.date)}" aria-label="Date"></td><td><select data-ec="${esc(e.id)}" data-k="type" aria-label="Type">${opts(ECTYPES.includes(e.type)?ECTYPES:[...ECTYPES,e.type],e.type)}</select></td><td>${ms.map(m=>esc(m.objet)).join('<br>')||'–'}</td><td><button type="button" class="sm" data-del-ec="${esc(e.id)}"${ms.length?' disabled title="Des marchés sont ancrés sur cette date"':''}>Supprimer</button></td></tr>`}).join('')||'<tr><td colspan="4" class="empty">Aucune instance.</td></tr>';
+  renderCal();
   const T=[...S.T].sort((a,b)=>(a.ordre||9)-(b.ordre||9));
   if(!S.tpSel||!tplOf(S.tpSel))S.tpSel=T[0]?.id;
   $('#tp-sel').innerHTML=opts(T.map(t=>[t.id,t.nom]),S.tpSel);
-  if(!S.tpDraft||S.tpDraft.id!==S.tpSel){const t=tplOf(S.tpSel);S.tpDraft=t?JSON.parse(JSON.stringify(t)):null}
+  if(!S.tpDraft||S.tpDraft.id!==S.tpSel){const t=tplOf(S.tpSel);S.tpDraft=t?normTpl(JSON.parse(JSON.stringify(t))):null}
   renderTpl();
   if(!document.activeElement?.closest('#op-list'))renderOpts();
   renderSv();
 }
+const ouvres=t=>t.unite==='calendaires'?Math.max(1,Math.round((+t.duree||0)*5/7)):(+t.duree||0);
+function normTpl(d){for(const t of d.taches||[]){t.duree=ouvres(t);t.unite='ouvres';t.parallele=false}return d}
 function renderTpl(){
   const d=S.tpDraft;if(!d){$('#tp-edit').innerHTML='<p class="empty">Aucune procédure paramétrée.</p>';return}
   const OPTS=[['','Toujours'],...S.O.map(o=>[o.id,'Si '+o.nom.toLowerCase()])];
-  const tot=(d.taches||[]).filter(t=>!t.parallele&&!t.option).reduce((x,t)=>x+(t.unite==='calendaires'?+t.duree||0:(+t.duree||0)*7/5),0);
+  const tot=(d.taches||[]).filter(t=>!t.option).reduce((x,t)=>x+(+t.duree||0)*7/5,0);
   $('#tp-edit').innerHTML=`<div class="fgrid"><label class="two">Nom de la procédure<input data-tf="nom" value="${esc(d.nom)}"></label><label>Date d’ancrage<select data-tf="ancre">${opts([['conseil','Date d’un conseil communautaire'],['date','Date de notification saisie']],d.ancre)}</select></label></div>
-  <p class="note">Durée totale sans option : environ ${(Math.round(tot/30.4*10)/10).toLocaleString("fr-FR")} mois. Les sous-étapes liées à une option ne sont générées que si l’option est cochée à la création du marché.</p>
-  <div class="scroll"><table class="tt"><thead><tr><th>Étape</th><th>Niveau</th><th>Générée</th><th>Qui</th><th>Durée</th><th>Unité</th><th>En parallèle</th><th>Ancre</th><th>Réunion clé à la fin</th><th></th></tr></thead><tbody>${(d.taches||[]).map((t,i)=>`<tr>
+  ${(tplOf(d.id)?.taches||[]).some(t=>t.unite==='calendaires')?'<p class="note t-amber">Les délais saisis auparavant en jours calendaires ont été convertis en jours ouvrés (× 5/7). Enregistrez la procédure pour valider la conversion.</p>':''}<p class="note">Durée totale sans option : environ ${(Math.round(tot/30.4*10)/10).toLocaleString("fr-FR")} mois. Les sous-étapes liées à une option ne sont générées que si l’option est cochée à la création du marché.</p>
+  <div class="scroll"><table class="tt"><thead><tr><th>Étape</th><th>Niveau</th><th>Générée</th><th>Qui</th><th>Durée (j ouvrés)</th><th>Ancre</th><th>Réunion clé à la fin</th><th></th></tr></thead><tbody>${(d.taches||[]).map((t,i)=>`<tr>
    <td${t.niveau==='sous'?' style="padding-left:22px"':''}><input data-ti="${i}" data-k="nom" value="${esc(t.nom)}" aria-label="Étape"></td>
    <td><select data-ti="${i}" data-k="niveau" aria-label="Niveau">${opts([['etape','Étape'],['sous','Sous-étape']],t.niveau||'etape')}</select></td>
    <td><select data-ti="${i}" data-k="option" aria-label="Générée">${opts(OPTS,t.option||'')}</select></td>
    <td><select data-ti="${i}" data-k="acteur" aria-label="Qui">${opts(ACTEURS.slice(0,3),t.acteur)}</select></td>
    <td><input class="dur" type="number" min="0" data-ti="${i}" data-k="duree" value="${+t.duree||0}" aria-label="Durée"></td>
-   <td><select data-ti="${i}" data-k="unite" aria-label="Unité">${opts([['ouvres','j ouvrés'],['calendaires','j calendaires']],t.unite)}</select></td>
-   <td style="text-align:center"><input type="checkbox" data-ti="${i}" data-k="parallele"${t.parallele?' checked':''} aria-label="En parallèle"></td>
    <td style="text-align:center"><input type="radio" name="tpanc" data-ti="${i}" data-k="ancre"${t.ancre?' checked':''} aria-label="Ancre"></td>
    <td><div style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-ti="${i}" data-k="reunion"${t.reunion?' checked':''} aria-label="Réunion clé"><input data-ti="${i}" data-k="reunionObjet" value="${esc(t.reunionObjet||'')}" placeholder="Objet de la réunion" style="min-width:13em" aria-label="Objet de la réunion"></div></td>
    <td style="white-space:nowrap"><button type="button" class="ico" data-tmv="${i}:-1" aria-label="Monter">↑</button><button type="button" class="ico" data-tmv="${i}:1" aria-label="Descendre">↓</button><button type="button" class="ico" data-tdel="${i}" aria-label="Supprimer">✕</button></td></tr>`).join('')}</tbody></table></div>
@@ -314,9 +346,9 @@ $('#tp-edit').addEventListener('click',async e=>{const d=S.tpDraft;const t=e.tar
 $('#tp-sel').onchange=e=>{S.tpSel=e.target.value;S.tpDraft=null;renderParams()};
 $('#tp-new').onclick=async()=>{const d=S.tpDraft;if(!d)return;const id='tp'+rid();const{id:_,...body}=JSON.parse(JSON.stringify(d));body.nom=d.nom+' (copie)';body.ordre=(d.ordre||9)+.5;if(await put('modeles/'+id,body)){S.tpSel=id;S.tpDraft=null;toast('Processus dupliqué : renommez-le puis enregistrez.')}};
 $('#ec-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const date=e.target.elements.date.value;if(!pd(date))return toast('Indiquez une date.');
-  if(await put('echeances/e'+rid(),{type:f.get('type'),date,libelle:String(f.get('libelle')||'').trim()||f.get('type')})){e.target.reset();toast('Échéance ajoutée.')}});
+  if(await put('echeances/e'+rid(),{type:f.get('type'),date})){e.target.elements.date.value='';toast('Instance ajoutée.')}});
 $('#et').addEventListener('change',async e=>{const el=e.target;const id=el.dataset.ec;if(!id)return;const ec=S.E.find(x=>x.id===id);if(!ec)return;const v=el.value;if(el.dataset.k==='date'&&!pd(v))return toast('Date invalide.');
-  const{id:_,...b}={...ec,[el.dataset.k]:el.dataset.k==='libelle'?(v.trim()||ec.type):v};if(await put('echeances/'+id,b))toast('Instance mise à jour : les plannings sont recalculés.')});
+  const{id:_,libelle:__,...b}={...ec,[el.dataset.k]:v};if(await put('echeances/'+id,b))toast('Instance mise à jour : les plannings sont recalculés.')});
 $('#et').addEventListener('click',async e=>{const b=e.target.closest('[data-del-ec]');if(!b)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Confirmer';return}try{await S.db.doc('echeances/'+b.dataset.delEc).delete();toast('Échéance supprimée.')}catch{toast('Suppression refusée.')}});
 
 function renderSv(){if(document.activeElement?.closest('#sv-list'))return;
@@ -330,7 +362,7 @@ $('#sv-list').addEventListener('change',async e=>{const i=e.target.dataset.sv;if
   for(const c of S.C.filter(x=>x.service===old)){const{id,...b}=c;await put('contrats/'+id,{...b,service:v})}});
 $('#sv-list').addEventListener('click',e=>{const i=e.target.dataset.svdel;if(i==null)return;if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Confirmer';return}saveSv(S.SV.filter((_,j)=>j!==+i))});
 $('#sv-form').addEventListener('submit',e=>{e.preventDefault();const v=String(new FormData(e.target).get('nom')||'').trim();if(!v)return;if(S.SV.includes(v))return toast('Ce service existe déjà.');saveSv([...S.SV,v]);e.target.reset()});
-const PTABS=['s-inst','s-svc','s-ag','s-proc','s-opt','s-cpt'];
+const PTABS=['s-inst','s-svc','s-ag','s-proc','s-opt'];
 function ptab(id){if(id)S.ptab=id;const cur=PTABS.includes(S.ptab)?S.ptab:'s-inst';
   for(const k of PTABS){const el=document.getElementById(k);if(el)el.hidden=k!==cur}
   document.querySelectorAll('.ptabs [data-go]').forEach(a=>a.setAttribute('aria-selected',a.dataset.go===cur))}
@@ -366,7 +398,7 @@ async function showMeta(d){if(!d?.updatedAt)return;const u=compte(d.updatedBy);c
 const services=extra=>[...new Set([...S.SV,...(extra||[])].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 const svcSel=(name,cur,ro='')=>`<select name="${name}"${ro}>${opts(services([cur]),cur,'Choisir un service…')}</select>`;
 const agentsOf=eq=>[...S.A].filter(a=>a.equipe===eq).sort((a,b)=>a.nom.localeCompare(b.nom)).map(a=>[a.id,a.nom+(a.service&&eq==='Prescripteur'?' – '+a.service:'')]);
-const conseils=sel=>S.E.filter(e=>e.type==='Conseil communautaire'&&(pd(e.date)>=TODAY||e.id===sel)).sort((a,b)=>a.date<b.date?-1:1).map(e=>[e.id,fd(pd(e.date))+' – '+(e.libelle||e.type)]);
+const conseils=sel=>S.E.filter(e=>e.type==='Conseil communautaire'&&(pd(e.date)>=TODAY||e.id===sel)).sort((a,b)=>a.date<b.date?-1:1).map(e=>[e.id,fd(pd(e.date))+' – '+e.type]);
 
 /* Nouveau marché */
 function openNew(pre={}){
@@ -410,7 +442,7 @@ function previewNew(){
   const anyFix=newPlan().some(t=>t.debutFixe||t.finFixe);
   $('#nw-prev').innerHTML=`<div class="row" style="margin:0"><b>Rétroplanning : du ${fd(s.debut)} au ${fd(s.fin)} (${m.taches.length} tâches)</b>${anyFix?'<button type="button" class="sm" id="nw-reset">Revenir aux dates calculées</button>':''}</div>${warn}${cf?`<p class="t-red" style="margin:6px 0"><b>Les dates saisies dépassent l’échéance du ${fd(cf.debut)} de ${cf.conflitPrevu} jour(s).</b></p>`:''}<p class="note" style="margin:4px 0">Modifiez une date si besoin : les tâches suivantes sont décalées d’autant (une avance ne les avance pas).</p>
   <div class="scroll"><table class="tt" style="margin-top:4px"><thead><tr><th>Étape</th><th>Agent</th><th>Début</th><th>Fin</th><th>Durée</th></tr></thead><tbody>${s.T.map(t=>{
-    const lab=`${t.niveau==='sous'?'<span class="t-grey">↳ </span>':''}${t.acteur==='Réunion'?'<span class="star">★</span> ':isMs(t)?'◆ ':`<span class="who" style="background:var(${t.acteur==='Marchés'?'--green':'--blue'})"></span>`}${esc(t.nom)}`;
+    const lab=`${t.niveau==='sous'?'<span class="t-grey">↳ </span>':''}${t.acteur==='Réunion'?'<span class="star">★</span> ':isMs(t)?'<span class="dot"></span>':`<span class="who" style="background:var(${t.acteur==='Marchés'?'--green':'--rose'})"></span>`}${esc(t.nom)}`;
     const fixed=t.ancre&&!t.parallele;const one=isMs(t)||!(+t.duree);
     const din=t.acteur==='Réunion'?`<input type="date" data-md="${esc(t.apres)}" value="${esc(iso(t.debut))}" aria-label="Date de la réunion">`:fixed?`<b>${fd(t.debut)}</b>`:`<input type="date" data-pt="${esc(t.id)}" data-k="debutFixe" value="${esc(iso(t.debut))}" aria-label="Début">`;
     const fin=one?'':`<input type="date" data-pt="${esc(t.id)}" data-k="finFixe" value="${esc(iso(t.fin))}" aria-label="Fin">`;
@@ -518,18 +550,15 @@ async function saveAttrib(){
 function openAgent(id){
   const a=id?S.A.find(x=>x.id===id):null;
   cur={kind:'a',id:id||null,d:a?JSON.parse(JSON.stringify(a)):{nom:'',equipe:'Prescripteur',service:'',joursOff:[],absences:[],userId:''}};
-  openDlg(a?'Agent : '+a.nom:'Nouvel agent','<div id="ag"></div>',{extra:a?'<button type="button" id="a-del">Supprimer</button>':''});renderAgent();showMeta(a);
+  openDlg(a?'Agent : '+a.nom:'Nouvel agent','<p class="note">Adresse e-mail, rôle, service et équipe se modifient directement dans le tableau des agents.</p><div id="ag"></div>');renderAgent();showMeta(a);
 }
 async function renderAgent(){
   const d=cur.d;
-  const libres=S.U.filter(u=>u.role!=='supprime').filter(u=>u.id===d.userId||!S.A.some(a=>a.userId===u.id&&a.id!==cur.id)).sort((a,b)=>(a.email||'').localeCompare(b.email||''));
   $('#ag').innerHTML=`<div class="fgrid"><label>Nom<input name="nom" value="${esc(d.nom)}"></label>
-   <label>Équipe<select name="equipe">${opts(ACTEURS.slice(0,2),d.equipe)}</select></label>
-   <label>Service${svcSel('service',d.service)}</label>
    <label>Fonction / profil<input name="fonction" list="fcts" value="${esc(d.fonction||'')}" placeholder="Acheteur, juriste, technicien…"><datalist id="fcts">${[...new Set(['Acheteur','Juriste marchés','Responsable marchés','Assistant(e) marchés','Chef de projet','Technicien','Responsable de service',...S.A.map(a=>a.fonction)].filter(Boolean))].map(f=>`<option value="${esc(f)}">`).join('')}</datalist></label>
    <div class="lab full">Jours non travaillés (temps partiel)<div class="tools">${[1,2,3,4,5].map(j=>`<label class="chk"><input type="checkbox" data-off="${j}"${(d.joursOff||[]).includes(j)?' checked':''}>${JOURS[j]}</label>`).join('')}</div></div>
    <div class="lab full">Absences (congés, formation…)<div id="abs">${(d.absences||[]).map((x,i)=>`<div class="filters" style="margin:4px 0"><input type="date" data-ab="${i}" data-k="du" value="${esc(x.du)}" aria-label="Du"><input type="date" data-ab="${i}" data-k="au" value="${esc(x.au)}" aria-label="Au"><input data-ab="${i}" data-k="motif" value="${esc(x.motif)}" placeholder="Motif" aria-label="Motif"><button type="button" class="sm" data-abdel="${i}">Retirer</button></div>`).join('')}</div><button type="button" class="sm" id="ab-add" style="justify-self:start">Ajouter une absence</button></div>
-   <label class="full">Compte de connexion (pour consulter son planning)<select name="userId">${opts(libres.map(u=>[u.id,(u.nom?u.nom+' – ':'')+u.email+(u.role==='demande'?' (sans accès)':u.role==='editeur'?' (éditeur)':'')]),d.userId,'Aucun compte lié')}</select><span class="note">Créez d’abord le compte dans Paramètres › Comptes. Un agent lié voit les marchés où il a une tâche et les contrats de son service.</span></label></div>`;
+</div>`;
 }
 function readAgent(){const d=cur.d;for(const el of document.querySelectorAll('#ag .fgrid > label [name]'))d[el.name]=el.value.trim();
   d.joursOff=[...document.querySelectorAll('[data-off]')].filter(x=>x.checked).map(x=>+x.dataset.off);
@@ -603,6 +632,7 @@ $('#frm').addEventListener('submit',async e=>{e.preventDefault();if(!cur||!S.adm
     const id='m'+rid();if(await put('marches/'+id,body)){S.open.add(id);toast('Marché créé : ajustez ses tâches si besoin.');close();location.hash='#planification'}}
   else if(cur.kind==='m'){readMarcheHead();const{id,...b}=cur.d;if(b.montant!==''&&b.montant!=null)b.montant=+b.montant;if(await put('marches/'+cur.id,b)){toast('Marché enregistré.');close()}}
   else if(cur.kind==='attr'){await saveAttrib()}
+  else if(cur.kind==='imp'){await saveImport()}
   else if(cur.kind==='c'){const o=readContrat();if(!o.objet)return toast('L’objet est obligatoire.');const{id,...b}=o;if(await put('contrats/'+(cur.id||'c'+rid()),b)){toast('Contrat enregistré.');close()}}
   else if(cur.kind==='a'){readAgent();const d=cur.d;if(!d.nom)return toast('Le nom est obligatoire.');d.absences=(d.absences||[]).filter(x=>x.du&&x.au);const{id,...b}=d;if(await put('agents/'+(cur.id||'a'+rid()),b)){toast('Agent enregistré.');close()}}
 });
@@ -613,9 +643,9 @@ document.querySelector('main').addEventListener('click',e=>{
   if(e.target.closest('.gl')&&t.closest('#pg')&&!S.admin)return;
   const k=t.dataset.k,id=t.dataset.id;
   if(k==='m')openMarche(id);else if(k==='c')openContrat(id);else if(k==='a')openAgent(id);
-  else if(k==='u'||k==='s'){if(k==='u')ptab('s-cpt');location.hash='#parametres';window.scrollTo(0,0)}
+  else if(k==='u'||k==='s'){if(k==='u')ptab('s-ag');location.hash='#parametres';window.scrollTo(0,0)}
 });
-$('#add-m').onclick=()=>openNew();$('#add-c').onclick=()=>openContrat(null);$('#add-a').onclick=()=>openAgent(null);
+$('#add-m').onclick=()=>openNew();$('#add-c').onclick=()=>openContrat(null);
 
 /* copier pour Excel */
 const tsv=rows=>rows.map(r=>r.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
@@ -624,48 +654,132 @@ $('#cp-c').onclick=()=>copy(tsv([["N°","Objet","Service","Type","Nature","Proc�
 $('#cp-p').onclick=()=>{const r=[["Marché","Service","Procédure","Tâche","Qui","Agent","Début prévu","Fin prévue","Début (réel ou recalé)","Fin (réelle ou recalée)","Retard (j)","Durée","Unité","Statut"]];for(const m of S.M){const s=SCHED.get(m.id);for(const t of s?.T||[])r.push([m.objet,m.service,tplOf(m.modele)?.nom||m.procedure,t.nom,t.acteur,nom(t.agentId),fd(t.debutPrevu),fd(t.finPrevu),fd(t.debut),fd(t.fin),t.retard||0,t.duree,t.unite,t.statut])}copy(tsv(r))};
 
 /* ---------- comptes et droits d'accès ---------- */
-const ROLES=[['demande','Sans accès (demande en attente)'],['agent','Agent : consulte ses marchés'],['editeur','Éditeur : voit et modifie tout']];
+const ROLES=[['demande','Sans accès'],['agent','Agent'],['editeur','Éditeur']];
 const membresOf=m=>[...new Set((m.taches||[]).map(t=>agent(t.agentId)?.userId).filter(Boolean))].sort();
-function renderComptes(){
-  const tb=$('#ut tbody');if(!tb)return;
-  const L=[...S.U].filter(u=>u.role!=='supprime').sort((a,b)=>(a.role==='demande'?0:1)-(b.role==='demande'?0:1)||(a.email||'').localeCompare(b.email||''));
-  tb.innerHTML=L.map(u=>{const a=S.A.find(x=>x.userId===u.id);const self=u.id===S.me;
-    return`<tr><td><b>${esc(u.nom||u.email)}</b><span class="sub">${esc(u.email)}${u.role==='demande'?' · <b class="t-amber">nouvelle demande</b>':''}</span></td>
-    <td><select data-role="${esc(u.id)}"${self?' disabled title="Vous ne pouvez pas modifier votre propre rôle"':''} aria-label="Rôle">${opts(ROLES,u.role)}</select></td>
-    <td>${a?`<a href="#parametres" data-k="a" data-id="${esc(a.id)}">${esc(a.nom)}</a>`:'<span class="t-grey">non lié</span>'}</td>
-    <td class="r"><button type="button" class="sm" data-reset="${esc(u.email)}">Envoyer un lien de mot de passe</button>${self?'':` <button type="button" class="sm" data-rm="${esc(u.id)}">Supprimer</button>`}</td></tr>`}).join('')||'<tr><td colspan="4" class="empty">Aucun compte.</td></tr>';
-  const ld=$('#seed-box');if(ld)ld.hidden=!(S.admin&&S.loaded.has('modeles')&&!S.T.length);
+/* crée (ou réactive) un compte de connexion et renvoie son identifiant ; la personne reçoit un e-mail pour choisir son mot de passe */
+async function creerCompte(email,nomU,role){
+  email=String(email||'').trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast('Adresse e-mail invalide.');return null}
+  const old=S.U.find(u=>(u.email||'').toLowerCase()===email);
+  if(old&&old.role!=='supprime'){if(S.A.some(a=>a.userId===old.id)){toast('Cette adresse est déjà utilisée par un autre agent.');return null}return old.id}
+  if(old){const{id,...ob}=old;if(!await put('utilisateurs/'+old.id,{...ob,nom:nomU||ob.nom,role}))return null;try{await S.auth.sendPasswordResetEmail(email)}catch{}toast('Accès réactivé : '+email+' reçoit un e-mail pour choisir son mot de passe.');return old.id}
+  const sec=firebase.apps.find(a=>a.name==='creation')||firebase.initializeApp(window.FIREBASE_CONFIG,'creation');
+  await sec.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
+  const pw=[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(36)).join('')+'aA1!';
+  let uid;
+  try{const c=await sec.auth().createUserWithEmailAndPassword(email,pw);uid=c.user.uid;await sec.auth().signOut()}
+  catch(err){toast(err?.code==='auth/email-already-in-use'?'Cette adresse a déjà un compte Firebase : demandez à la personne de se connecter une fois, sa demande apparaîtra ici.':'Création impossible ('+(err?.code||'erreur')+').');return null}
+  if(!await put('utilisateurs/'+uid,{email,nom:nomU,role,agentId:'',service:''}))return null;
+  try{await S.auth.sendPasswordResetEmail(email)}catch{}
+  toast('Accès créé : '+email+' reçoit un e-mail pour choisir son mot de passe.');return uid;
 }
-$('#ut').addEventListener('change',async e=>{const uid=e.target.dataset.role;if(!uid)return;const u=compte(uid);if(!u)return;const{id,...b}=u;
-  if(await put('utilisateurs/'+uid,{...b,role:e.target.value}))toast('Rôle mis à jour : il s’applique à la prochaine ouverture de l’outil par cette personne.')});
-$('#ut').addEventListener('click',async e=>{const rm=e.target.dataset.rm;
-  if(rm){const b=e.target;const u=compte(rm);if(!u||rm===S.me)return;
-    if(!b.dataset.c){b.dataset.c=1;b.textContent='Confirmer la suppression';return}
-    b.disabled=true;
-    for(const a of S.A.filter(x=>x.userId===rm)){const{id,...ab}=a;await put('agents/'+id,{...ab,userId:''})}
-    const{id,...ub}=u;if(await put('utilisateurs/'+rm,{...ub,role:'supprime',agentId:'',service:''}))toast('Compte supprimé : '+u.email+' n’a plus accès à l’outil.');
-    return}
-  const m=e.target.dataset.reset;if(!m)return;
-  try{await S.auth.sendPasswordResetEmail(m);toast('E-mail envoyé à '+m+'.')}catch(err){toast('Envoi impossible ('+(err?.code||'erreur')+').')}});
-$('#ut-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);
-  const email=String(f.get('email')||'').trim().toLowerCase(),nomU=String(f.get('nom')||'').trim(),role=f.get('role')||'agent';
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast('Adresse e-mail invalide.');
-  const btn=e.target.querySelector('button');btn.disabled=true;
-  try{
-    const old=S.U.find(u=>(u.email||'').toLowerCase()===email);
-    if(old&&old.role!=='supprime')return toast('Ce compte existe déjà dans la liste.');
-    if(old){const{id,...ob}=old;if(await put('utilisateurs/'+old.id,{...ob,nom:nomU||ob.nom,role,agentId:'',service:''})){try{await S.auth.sendPasswordResetEmail(email)}catch{}e.target.reset();toast('Compte réactivé : '+email+' reçoit un e-mail pour choisir son mot de passe.')}return}
-    const sec=firebase.apps.find(a=>a.name==='creation')||firebase.initializeApp(window.FIREBASE_CONFIG,'creation');
-    await sec.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
-    const pw=[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(36)).join('')+'aA1!';
-    let uid;
-    try{const c=await sec.auth().createUserWithEmailAndPassword(email,pw);uid=c.user.uid;await sec.auth().signOut()}
-    catch(err){if(err?.code==='auth/email-already-in-use')toast('Ce compte existe déjà : la personne se connecte, puis sa demande apparaît ici.');else toast('Création impossible ('+(err?.code||'erreur')+').');return}
-    if(!await put('utilisateurs/'+uid,{email,nom:nomU,role,agentId:'',service:''}))return;
-    try{await S.auth.sendPasswordResetEmail(email)}catch{}
-    e.target.reset();toast('Compte créé : '+email+' reçoit un e-mail pour choisir son mot de passe.');
-  }finally{btn.disabled=false}
-});
+$('#ag-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const nomA=f.elements.nom.value.trim();if(!nomA)return toast('Le nom est obligatoire.');
+  const btn=f.querySelector('button');btn.disabled=true;
+  try{let uid='';const mail=f.elements.email.value.trim();if(mail){uid=await creerCompte(mail,nomA,f.elements.role.value);if(!uid)return}
+    if(await put('agents/a'+rid(),{nom:nomA,equipe:f.elements.equipe.value,service:f.elements.service.value,fonction:'',joursOff:[],absences:[],userId:uid||''})){f.reset();if(!mail)toast('Agent ajouté.')}}
+  finally{btn.disabled=false}});
+$('#at').addEventListener('change',async e=>{const el=e.target;
+  if(el.dataset.role){const u=compte(el.dataset.role);if(!u)return;const{id,...b}=u;if(await put('utilisateurs/'+id,{...b,role:el.value}))toast('Rôle mis à jour : il s’applique à la prochaine ouverture de l’outil par cette personne.');return}
+  const aid=el.dataset.ags||el.dataset.age||el.dataset.mail;const a=aid&&S.A.find(x=>x.id===aid);if(!a)return;const{id,...b}=a;
+  if(el.dataset.ags){if(await put('agents/'+id,{...b,service:el.value}))toast('Service mis à jour.')}
+  if(el.dataset.age){if(await put('agents/'+id,{...b,equipe:el.value}))toast('Équipe mise à jour.')}
+  if(el.dataset.mail&&el.value.trim()){el.disabled=true;const uid=await creerCompte(el.value,a.nom,'agent');el.disabled=false;if(uid)await put('agents/'+id,{...b,userId:uid})}});
+$('#at').addEventListener('click',async e=>{const t=e.target;
+  if(t.dataset.reset){try{await S.auth.sendPasswordResetEmail(t.dataset.reset);toast('E-mail envoyé à '+t.dataset.reset+'.')}catch(err){toast('Envoi impossible ('+(err?.code||'erreur')+').')}return}
+  const rmA=t.dataset.rmag,rmU=t.dataset.rmu;if(!rmA&&!rmU)return;
+  const a=rmA&&S.A.find(x=>x.id===rmA);const uid=a?a.userId:rmU;
+  if(a&&S.M.some(m=>(m.taches||[]).some(x=>x.agentId===a.id)))return toast('Cet agent a des tâches : réaffectez-les d’abord.');
+  if(uid===S.me)return;
+  if(!t.dataset.c){t.dataset.c=1;t.textContent='Confirmer';return}t.disabled=true;
+  const u=uid&&compte(uid);if(u){const{id,...ub}=u;await put('utilisateurs/'+id,{...ub,role:'supprime',agentId:'',service:''})}
+  if(a){try{await S.db.doc('agents/'+a.id).delete()}catch{return toast('Suppression refusée.')}}
+  toast((a?a.nom:u?.email||'Compte')+' supprimé'+(u?' : plus aucun accès à l’outil.':'.'));});
+
+/* ---------- procédures : export et import Excel (.xlsx), sans bibliothèque externe ---------- */
+const XL={
+  crcT:(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})(),
+  crc(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=XL.crcT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0},
+  x:v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,''),
+  col:i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s},
+  zip(files){const enc=new TextEncoder();const parts=[],cent=[];let off=0;
+    for(const[name,txt]of files){const nb=enc.encode(name),data=enc.encode(txt),crc=XL.crc(data);
+      const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);
+      parts.push(new Uint8Array(h.buffer),nb,data);
+      const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+      cent.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+data.length}
+    const cs=cent.reduce((a,b)=>a+b.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+    return new Blob([...parts,...cent,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})},
+  build(sheets){const f=[];const ws=sheets.map((sh,n)=>{
+      const rows=sh.rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=XL.col(ci)+(ri+1);const st=ri===0&&sh.hdr?' s="1"':'';
+        return typeof v==='number'?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${XL.x(v)}</t></is></c>`}).join('')}</row>`).join('');
+      const dv=(sh.lists||[]).map(([c,l])=>`<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${c}2:${c}400"><formula1>"${XL.x(l.join(','))}"</formula1></dataValidation>`).join('');
+      return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">${sh.hdr?'<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>':''}</sheetView></sheetViews><cols>${(sh.widths||[]).map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>${dv?`<dataValidations count="${sh.lists.length}">${dv}</dataValidations>`:''}</worksheet>`});
+    f.push(['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`]);
+    f.push(['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>']);
+    f.push(['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((sh,i)=>`<sheet name="${XL.x(sh.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`]);
+    f.push(['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`]);
+    f.push(['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E5978"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>']);
+    ws.forEach((w,i)=>f.push([`xl/worksheets/sheet${i+1}.xml`,w]));return XL.zip(f)},
+  async read(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
+    const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};const dec=new TextDecoder();
+    for(let i=0;i<n;i++){const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+      const name=dec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(!/\.(xml|rels)$/.test(name))continue;
+      const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true);const raw=u.subarray(ds,ds+csz);
+      files[name]=meth===0?dec.decode(raw):meth===8?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():''}
+    const X=t=>new DOMParser().parseFromString(t||'<x/>','application/xml');const T=(el,tag)=>[...el.getElementsByTagNameNS('*',tag)];
+    const ss=T(X(files['xl/sharedStrings.xml']),'si').map(si=>T(si,'t').map(t=>t.textContent).join(''));
+    const rels={};for(const r of T(X(files['xl/_rels/workbook.xml.rels']),'Relationship'))rels[r.getAttribute('Id')]=r.getAttribute('Target');
+    return T(X(files['xl/workbook.xml']),'sheet').map(sh=>{const tg=String(rels[sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')]||'').replace(/^\/?(xl\/)?/,'');
+      const rows=[];for(const c of T(X(files['xl/'+tg]),'c')){const ref=c.getAttribute('r')||'';const m=/^([A-Z]+)(\d+)$/.exec(ref);if(!m)continue;
+        let ci=0;for(const ch of m[1])ci=ci*26+ch.charCodeAt(0)-64;ci--;const ri=+m[2]-1;const t=c.getAttribute('t');const v=T(c,'v')[0]?.textContent;
+        const val=t==='s'?ss[+v]:t==='inlineStr'?T(c,'t').map(x=>x.textContent).join(''):t==='str'||t==='b'?v:v==null?'':(isNaN(+v)?v:+v);
+        (rows[ri]=rows[ri]||[])[ci]=val}
+      return{name:sh.getAttribute('name'),rows:Array.from(rows,r=>Array.from(r||[],x=>x??''))}})}
+};
+const XCOLS=['Nom de l’étape','Niveau','Générée','Qui','Durée (jours ouvrés)','Réunion clé','Objet de la réunion','Ancre'];
+const QUI=[['Marchés','Service marchés'],['Prescripteur','Service prescripteur'],['Jalon','Jalon']];
+const sheetName=(nom,used)=>{let b=String(nom||'Procédure').replace(/[\\\/?*\[\]:]/g,' ').slice(0,31).trim()||'Procédure';let n=b,i=2;while(used.has(n.toLowerCase()))n=b.slice(0,28)+' '+i++;used.add(n.toLowerCase());return n};
+function exportTpl(){
+  const used=new Set(['aide']);const T=[...S.T].sort((a,b)=>(a.ordre||9)-(b.ordre||9));
+  const gen=['Toujours',...S.O.map(o=>'Si '+o.nom)];
+  const sheets=T.map(tp=>{const d=normTpl(JSON.parse(JSON.stringify(tp)));return{name:sheetName(tp.nom,used),hdr:true,widths:[46,12,22,22,12,12,40,9],
+    lists:[['B',['Étape','Sous-étape']],['C',gen],['D',QUI.map(q=>q[1])],['F',['Oui','Non']],['H',['Oui','Non']]],
+    rows:[XCOLS,...(d.taches||[]).map(t=>[t.nom,t.niveau==='sous'?'Sous-étape':'Étape',t.option?'Si '+(S.O.find(o=>o.id===t.option)?.nom||t.option):'Toujours',QUI.find(q=>q[0]===t.acteur)?.[1]||t.acteur,+t.duree||0,t.reunion?'Oui':'Non',t.reunionObjet||'',t.ancre?'Oui':'Non'])]}});
+  sheets.push({name:'Aide',widths:[110],rows:[['Une feuille par procédure : son nom est celui de l’onglet de la feuille. Ajoutez une feuille pour créer une nouvelle procédure.'],['Remplissez une ligne par étape, dans l’ordre chronologique. Les menus déroulants indiquent les valeurs acceptées.'],['Niveau : Étape ou Sous-étape. Générée : Toujours, ou Si + nom de l’option (la sous-étape n’est créée que si l’option est cochée).'],['Qui : Service marchés, Service prescripteur ou Jalon. Durée : en jours ouvrés (0 pour un jalon).'],['Réunion clé : Oui pour proposer une réunion Marchés / Prescripteur à la fin de l’étape. Ancre : Oui sur une seule ligne par procédure (le conseil d’attribution ou la notification).'],['Réimportez ensuite le fichier dans Paramètres › Procédures › Importer depuis Excel.']]});
+  const a=document.createElement('a');a.href=URL.createObjectURL(XL.build(sheets));a.download='procedures-marches.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Fichier Excel téléchargé.');
+}
+const nrm=v=>String(v??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,"'").replace(/\s+/g,' ');
+async function importTpl(file){
+  let sheets;try{sheets=await XL.read(await file.arrayBuffer())}catch{return toast('Fichier illisible : enregistrez-le au format Excel (.xlsx).')}
+  const used=new Set(['aide']);const byName=new Map(S.T.slice().sort((a,b)=>(a.ordre||9)-(b.ordre||9)).map(t=>[nrm(sheetName(t.nom,used)),t]));
+  const res=[],errs=[];
+  for(const sh of sheets){if(nrm(sh.name)==='aide')continue;const H=(sh.rows[0]||[]).map(nrm);const ix=k=>H.findIndex(h=>h.startsWith(nrm(k)));
+    const c={nom:ix('Nom'),niv:ix('Niveau'),gen:ix('Générée'),qui:ix('Qui'),dur:ix('Durée'),reu:ix('Réunion'),obj:ix('Objet'),anc:ix('Ancre')};
+    if(c.nom<0||c.dur<0){errs.push(`« ${sh.name} » : colonnes « Nom de l’étape » et « Durée » introuvables, feuille ignorée.`);continue}
+    const taches=[];
+    sh.rows.slice(1).forEach((r,k)=>{const L=k+2,g=i=>i<0?'':r[i]??'';const nomE=String(g(c.nom)).trim();if(!nomE)return;
+      const qv=nrm(g(c.qui));const acteur=!qv||qv.includes('marche')?'Marchés':qv.includes('prescri')?'Prescripteur':qv.includes('jalon')?'Jalon':null;
+      if(!acteur)errs.push(`« ${sh.name} » ligne ${L} : « Qui » doit être Service marchés, Service prescripteur ou Jalon.`);
+      const gv=nrm(g(c.gen)).replace(/^si /,'');let option='';if(gv&&gv!=='toujours'){const o=S.O.find(o=>nrm(o.nom)===gv||o.id===gv);if(o)option=o.id;else errs.push(`« ${sh.name} » ligne ${L} : option « ${g(c.gen)} » inconnue (créez-la d’abord dans Options).`)}
+      const dur=+String(g(c.dur)).replace(',','.');if(String(g(c.dur)).trim()!==''&&!(dur>=0))errs.push(`« ${sh.name} » ligne ${L} : durée « ${g(c.dur)} » invalide.`);
+      const niv=nrm(g(c.niv)).startsWith('sous')||option?'sous':'etape';
+      taches.push({nom:nomE,acteur:acteur||'Marchés',duree:dur>=0?Math.round(dur):0,unite:'ouvres',niveau:niv,option,parallele:false,ancre:nrm(g(c.anc))==='oui',reunion:nrm(g(c.reu))==='oui',reunionObjet:String(g(c.obj)).trim()})});
+    const na=taches.filter(t=>t.ancre).length;if(taches.length&&na!==1)errs.push(`« ${sh.name} » : indiquez « Oui » dans la colonne Ancre sur une seule ligne (${na} trouvée${na>1?'s':''}).`);
+    if(!taches.length){errs.push(`« ${sh.name} » : aucune étape, feuille ignorée.`);continue}
+    const tp=byName.get(nrm(sh.name));res.push({tp,nom:tp?tp.nom:sh.name,taches})}
+  cur={kind:'imp',res,errs};
+  openDlg('Importer les procédures',`${errs.length?`<div class="calc" style="background:#f6e7e1"><b class="t-red">À corriger dans le fichier avant import :</b><ul>${errs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+    <ul>${res.map(r=>`<li><b>${esc(r.nom)}</b> : ${r.taches.length} étapes ${r.tp?`(remplace les ${(r.tp.taches||[]).length} étapes actuelles)`:'<span class="t-green">(nouvelle procédure)</span>'}</li>`).join('')||'<li>Aucune procédure trouvée dans le fichier.</li>'}</ul>
+    <p class="note">Les marchés déjà créés ne sont pas modifiés : les nouvelles étapes s’appliquent aux marchés créés ensuite.</p>`,{ok:'Importer'});
+  if(errs.length||!res.length)$('#ok').hidden=true;
+}
+async function saveImport(){let n=0;
+  for(const r of cur.res){if(r.tp){const{id,...b}=r.tp;if(await put('modeles/'+id,{...b,taches:r.taches}))n++}
+    else if(await put('modeles/tp'+rid(),{nom:r.nom,ancre:/appel d.offres/i.test(r.nom)?'conseil':'date',ordre:9,taches:r.taches}))n++}
+  S.tpDraft=null;toast(n+' procédure'+(n>1?'s':'')+' importée'+(n>1?'s':'')+'.');close()}
+$('#tp-xls').onclick=exportTpl;
+$('#tp-imp').onclick=()=>$('#tp-file').click();
+$('#tp-file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importTpl(f)};
 
 /* ---------- premier lancement : procédures types et données d'exemple ---------- */
 async function loadSeed(withExample){
@@ -686,6 +800,7 @@ async function syncDroits(){
   if(syncing){scheduleSync();return}syncing=true;
   try{
     for(const m of S.M){const w=membresOf(m);if(JSON.stringify(w)!==JSON.stringify(m.membres||[])){try{await S.db.doc('marches/'+m.id).update({membres:w})}catch(e){console.warn('membres',e?.code)}}}
+    for(const u of S.U){if((u.role==='agent'||u.role==='editeur')&&!S.A.some(x=>x.userId===u.id)){try{await S.db.doc('agents/a-'+u.id).set({nom:u.nom||String(u.email||'').split('@')[0],equipe:u.role==='editeur'?'Marchés':'Prescripteur',service:'',fonction:'',joursOff:[],absences:[],userId:u.id,updatedAt:new Date().toISOString(),updatedBy:S.me})}catch(e){console.warn('fiche',e?.code)}}}
     for(const u of S.U){const a=S.A.find(x=>x.userId===u.id);const w={agentId:a?.id||'',service:a?.service||''};
       if((u.agentId||'')!==w.agentId||(u.service||'')!==w.service){try{await S.db.doc('utilisateurs/'+u.id).update(w)}catch(e){console.warn('compte',e?.code)}}}
   }finally{syncing=false}

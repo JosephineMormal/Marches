@@ -1,10 +1,11 @@
 /* Service worker : rend l'outil installable et l'ouvre même hors connexion.
    Les fichiers de l'outil sont servis depuis le réseau quand c'est possible, sinon depuis le cache.
    Les données passent par Firebase, qui gère son propre cache hors ligne. */
-const CACHE = 'marches-v3';
+const CACHE = 'marches-v4';
 const FILES = ['./', 'index.html', 'core.js', 'app.js', 'firebase-config.js', 'seed-data.js', 'manifest.json',
   'lib/firebase-app-compat.js', 'lib/firebase-auth-compat.js', 'lib/firebase-firestore-compat.js',
-  'icons/icon-192.png', 'icons/icon-512.png'];
+  'icons/icon-192.png', 'icons/icon-512.png',
+  'fonts/manrope-latin-wght-normal.woff2', 'fonts/manrope-latin-ext-wght-normal.woff2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

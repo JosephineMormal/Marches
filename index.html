@@ -10,57 +10,65 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#0b0b10;--soft:#5a5f66;--line:#e3e6e8;--mist:#f2f4ec;--green:#98A869;--green-ink:#5c6a35;--band:#98A869;--red:#c8102e;--amber:#a35a00;--blue:#1f5fbf;--card:#fff;--star:#f2c200;--lw:270px}
+@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Palette : vert pâle RAL 6021, rose poudré #C58F99, bleu pétrole RAL 5009, moutarde RAL 1005, terracotta RAL 3012 */
+:root{color-scheme:light;--bg:#fbfaf7;--card:#fff;--ink:#1c2b36;--soft:#5d6a72;--line:#e4e1d8;--mist:#eef3ea;
+--green:#89AC76;--green-ink:#4d6b3c;--rose:#C58F99;--rose-ink:#94566a;--petrole:#2E5978;--moutarde:#A98307;--terra:#C1876B;
+--band:#2E5978;--red:#a4513a;--amber:#8a6a05;--blue:#2E5978;--star:#E2B227;--lw:270px}
 
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Aptos,"Aptos Display","Segoe UI",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.num{font-family:"Aptos Display",Aptos,"Aptos Display","Segoe UI",system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 Manrope,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Manrope,"Segoe UI",system-ui,sans-serif;font-weight:800;line-height:1.1;margin:0}
 h2{font-size:clamp(22px,3vw,30px)}h3{font-size:19px;margin-bottom:10px}
-h2,h3{text-transform:uppercase;letter-spacing:.03em}#dlg-h{text-transform:none;letter-spacing:0}
+h2,h3{text-transform:uppercase;letter-spacing:.04em;color:var(--petrole)}
+h2{text-decoration:underline;text-decoration-color:var(--green);text-decoration-thickness:5px;text-underline-offset:7px;text-decoration-skip-ink:none}
+h3{font-size:15px;letter-spacing:.08em;display:flex;align-items:center;gap:8px}h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--rose);flex:none}
+#dlg-h{text-transform:none;letter-spacing:0;text-decoration:none;color:var(--ink)}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:10}
+header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:10;box-shadow:0 2px 10px rgba(28,43,54,.05)}
 header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:10px}
-header h1{font-size:21px}
+header h1{font-size:20px;color:var(--petrole);letter-spacing:-.01em}header h1::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--star);margin-left:4px}
 nav{display:flex;gap:2px;flex-wrap:wrap}
-nav a{color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
-nav a[aria-current]{background:var(--ink);color:var(--bg)}
+nav a{color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:99px;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current]{background:var(--petrole);color:#fff}nav a:not([aria-current]):hover{background:var(--mist)}
 #sync{font-size:13px;color:var(--soft);margin-left:auto}
-.band{background:var(--band);color:var(--ink)}
+.band{background:var(--band);color:#fff;border-radius:0 0 28px 28px}.band .big{color:var(--star)}
 .band .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;padding-block:28px;align-items:center}
 .big{font-size:clamp(64px,11vw,116px)}
 .band p{margin:6px 0 0;font-size:17px}
 .kpis .kw{grid-column:1/-1}
-.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.35);border-radius:10px;overflow:hidden}
-.kpis div{background:var(--band);padding:14px 16px}.kpis .num{font-size:30px;display:block}.kpis span{font-size:14px;opacity:.92}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpis div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:14px 16px}.kpis .num{font-size:30px;display:block}.kpis span{font-size:14px;opacity:.92}.kpis div:nth-child(1) .num{color:#cfe3c4}.kpis div:nth-child(2) .num{color:#f0c9d0}.kpis div:nth-child(3) .num{color:#cfe3c4}.kpis div:nth-child(4) .num{color:#f3dc94}.kpis div:nth-child(5) .num{color:#efc3ad}
 section{padding-block:24px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .row h2{margin:0}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button{font:inherit;font-weight:500;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;min-height:44px;cursor:pointer}
-button.pri{background:var(--green);border-color:var(--green);color:var(--ink)}
+button{font:inherit;font-weight:600;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;min-height:44px;cursor:pointer}
+button.pri{background:var(--petrole);border-color:var(--petrole);color:#fff}button.pri:hover{background:#244861}button:not(.pri):not(:disabled):hover{border-color:var(--green)}
 button.sm{min-height:34px;padding:4px 10px;font-size:14px}
 button.ico{min-height:34px;min-width:34px;padding:2px 6px}
 button:disabled{opacity:.4;cursor:default}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--card)}
 .seg button{border:0;border-radius:0;min-height:40px;padding:6px 12px;font-size:14px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-input,select,textarea{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;width:100%}
+.seg button[aria-pressed=true]{background:var(--green);color:var(--ink)}
+:focus-visible{outline:3px solid var(--star);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:15.5px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;width:100%}
 input[type=checkbox],input[type=radio]{width:20px;min-height:20px;height:20px;accent-color:var(--green)}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:12px}
 table{width:100%;border-collapse:collapse;font-size:15px}
-th{text-align:left;font-weight:600;font-size:13px;color:var(--soft);border-bottom:2px solid var(--ink);padding:8px}
+th{text-align:left;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--petrole);border-bottom:3px solid var(--green);padding:8px}
 td{border-bottom:1px solid var(--line);padding:9px 8px;vertical-align:top}
 tr.click{cursor:pointer}tr.click:hover{background:var(--mist)}
 td.r,th.r{text-align:right;white-space:nowrap}
 .sub{display:block;color:var(--soft);font-size:13px}
-.tag{display:inline-block;font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:99px;white-space:nowrap;border:1px solid currentColor}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap;border:1px solid currentColor}
 .t-red{color:var(--red)}.t-amber{color:var(--amber)}.t-blue{color:var(--blue)}.t-green{color:var(--green-ink)}.t-grey{color:var(--soft)}
 .alerts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.alerts li{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.alerts li{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-left:5px solid var(--green);border-radius:14px;cursor:pointer;background:var(--card)}.alerts li:has(time.t-red){border-left-color:var(--terra)}.alerts li:has(time.t-amber){border-left-color:var(--star)}
 .alerts li:hover{background:var(--mist)}
 .alerts.wide li{grid-template-columns:11em minmax(0,1fr) auto}
-.alerts time{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+.alerts time{font-variant-numeric:tabular-nums;font-size:15px;font-weight:700;white-space:nowrap}
 .cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px}
 .bars{display:grid;gap:6px}
 .bars div{display:grid;grid-template-columns:10em minmax(0,1fr) 2.2em;gap:10px;align-items:center;font-size:14px}
@@ -68,11 +76,11 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .note{font-size:13.5px;color:var(--soft);margin:6px 0}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--soft);margin:8px 0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.empty{padding:24px;text-align:center;color:var(--soft);border:1px dashed var(--line);border-radius:10px}
-.gw{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:72vh;position:relative;overscroll-behavior-x:contain}
+.empty{padding:24px;text-align:center;color:var(--soft);border:1px dashed var(--line);border-radius:16px}
+.gw{overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--card);max-height:72vh;position:relative;overscroll-behavior-x:contain}
 .gi{position:relative}
 .gr{display:flex;border-bottom:1px solid var(--line);min-height:38px;position:relative}
-.gl{position:sticky;left:0;z-index:3;background:var(--bg);width:var(--lw);flex:none;padding:6px 10px;border-right:1px solid var(--line);font-size:14px;line-height:1.25}
+.gl{position:sticky;left:0;z-index:3;background:var(--card);width:var(--lw);flex:none;padding:6px 10px;border-right:1px solid var(--line);font-size:14px;line-height:1.25}
 .gt{position:relative;flex:none}
 .gh{position:sticky;top:0;z-index:5;background:var(--mist);min-height:30px}
 .gh .gl{background:var(--mist);z-index:6;font-size:12px;color:var(--soft);display:flex;align-items:center}
@@ -83,39 +91,40 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .layer{position:absolute;top:0;bottom:0;pointer-events:none;z-index:1}
 .layer .tk{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
 .layer .we{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.035)}
-.layer .td{position:absolute;top:0;bottom:0;width:2px;background:var(--red)}
-.layer .ec{position:absolute;top:0;bottom:0;border-left:2px dashed var(--amber)}
-.bar{position:absolute;top:10px;height:18px;border-radius:4px;z-index:2}
-.b-M{background:var(--green)}.b-P{background:var(--blue)}.b-sum{background:var(--ink);height:8px;top:15px;opacity:.75}
-.b-late{box-shadow:0 0 0 2px var(--red)}
+.layer .td{position:absolute;top:0;bottom:0;width:2px;background:var(--terra)}
+.layer .ec{position:absolute;top:0;bottom:0;border-left:2px dashed var(--moutarde)}
+.bar{position:absolute;top:10px;height:18px;border-radius:99px;z-index:2}
+.b-M{background:var(--green)}.b-P{background:var(--rose)}.b-sum{background:var(--petrole);height:8px;top:15px;opacity:.85}
+.b-late{box-shadow:0 0 0 2px var(--terra)}
 .b-ghost{top:30px;height:5px;background:transparent;border:1px dashed var(--soft);border-radius:2px;z-index:1}
-.ms.conf{background:var(--red)}
+.ms.conf{background:var(--terra)}
 .ms.reu{background:var(--star);border-radius:0;width:16px;height:16px;top:11px;transform:translateX(-8px);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}.gtk .ms.reu{top:6px}
 .star{color:var(--star);text-shadow:0 0 1px #8a6d00}
 .b-done{opacity:.35}
 .b-rec{background:var(--green)}.b-pon{background:var(--soft)}
 .b-opt{background:repeating-linear-gradient(135deg,var(--green) 0 4px,transparent 4px 8px);border:1px solid var(--green)}
-.ms{position:absolute;top:12px;width:14px;height:14px;transform:translateX(-7px) rotate(45deg);background:var(--ink);z-index:2}
-.ms.dec{background:var(--amber);width:10px;height:10px;top:14px;transform:translateX(-5px) rotate(45deg)}
+.ms{position:absolute;top:12px;width:14px;height:14px;transform:translateX(-7px);border-radius:50%;background:var(--star);box-shadow:0 0 0 2px var(--card);z-index:2}
+.ms.dec{background:var(--moutarde);width:10px;height:10px;top:14px;border-radius:2px;transform:translateX(-5px) rotate(45deg)}
 .gl .tg{float:right;margin-left:6px}
 .gtk{min-height:28px}.gtk .gl{padding:4px 10px}.gtk .bar{top:6px;height:16px}.gtk .ms{top:7px}.gtk .ms.dec{top:9px}
 .gl .tw,.gl .sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gl .ico{min-height:26px;min-width:30px;padding:0 6px;font-size:14px;margin-top:-3px}
-.who{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
-#dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;z-index:20;overflow:auto;padding:20px 10px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--star);margin-right:5px;vertical-align:0}
+.who{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+#dlg{position:fixed;inset:0;background:rgba(28,43,54,.5);display:none;align-items:flex-start;justify-content:center;z-index:20;overflow:auto;padding:20px 10px}
 #dlg.on{display:flex}
-#dlg form{background:var(--bg);border-radius:14px;max-width:1240px;width:100%;padding:22px}
+#dlg form{background:var(--bg);border-radius:24px;border-top:8px solid var(--green);max-width:1240px;width:100%;padding:22px}
 .fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
 .fgrid label,.lab{font-size:14px;font-weight:500;display:grid;gap:4px;align-content:start}
 .fgrid .full{grid-column:1/-1}.fgrid .two{grid-column:span 2}
 .chk{display:flex!important;gap:8px;align-items:center;font-size:15px;font-weight:400;min-height:44px}
-.calc{background:var(--mist);border-radius:10px;padding:12px 14px;font-size:14px;margin:10px 0}
+.calc{background:var(--mist);border-radius:14px;padding:12px 14px;font-size:14px;margin:10px 0}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}
 .acts .left{margin-right:auto;display:flex;gap:8px;flex-wrap:wrap}
 .tt input,.tt select{min-height:36px;padding:4px 6px;font-size:14px}
 .tt td{padding:4px;vertical-align:middle}.tt th{padding:6px 4px}
 .tt .dur{width:4.8em}.tt td:first-child input{min-width:15em}.tt input[type=date]{min-width:9.5em}.tt select{min-width:8em}.tt td:nth-child(3) select{min-width:11em}.tt td[id^=dt]{min-width:12em}
-#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;display:none;z-index:30;font-size:14px;max-width:90vw}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--petrole);color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:30;font-size:14px;max-width:90vw}
 .hits{border:1px solid var(--line);border-radius:8px;margin-top:4px;max-height:180px;overflow:auto}
 .hits button{display:block;width:100%;text-align:left;border:0;border-radius:0;min-height:40px}
 #dpk{position:fixed;z-index:40;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:10px;width:292px}
@@ -126,16 +135,33 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .dpf{display:flex;justify-content:space-between;margin-top:6px}.dpf button{min-height:34px;padding:4px 10px;font-size:13px}
 input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointer}
 .ptabs{display:flex;gap:4px;padding-top:16px;border-bottom:1px solid var(--line)}
-.ptabs .btn-l{border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px;font-size:15px;color:var(--soft)}
-.ptabs .btn-l[aria-selected=true]{color:var(--ink);border-bottom-color:var(--green);font-weight:600}
+.ptabs .btn-l{border:0;border-bottom:4px solid transparent;border-radius:0;padding:10px 14px;font-size:13px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+.ptabs .btn-l[aria-selected=true]{color:var(--petrole);border-bottom-color:var(--rose)}
 .ptabs .btn-l:hover{color:var(--ink)}
 .btn-l{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:14px;font-weight:500}
 .tt input.dp{min-width:8.6em}
 [hidden]{display:none!important}
+.ycal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ycal .mo{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+.ycal .mo b{display:block;text-transform:uppercase;letter-spacing:.07em;font-size:13px;color:var(--petrole);margin-bottom:6px}
+.ycal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12.5px}
+.ycal .g i{font-style:normal;color:var(--soft);font-size:11px}
+.ycal .g span{padding:4px 0;border-radius:8px}
+.ycal .g span.we{color:#b0b5b8}.ycal .g span.td{box-shadow:inset 0 0 0 2px var(--terra)}
+.ycal .g button{min-height:0;padding:4px 0;border:0;border-radius:8px;background:transparent;font-size:12.5px;font-weight:500}
+.ycal .g button:hover{background:var(--mist)}
+.ycal .g .ev{color:#fff;font-weight:800}
+.ev-c{background:var(--petrole)!important}.ev-d{background:var(--moutarde)!important}.ev-a{background:var(--terra)!important}.ev-o{background:var(--rose)!important}
+.ylist{list-style:none;margin:6px 0 0;padding:0;font-size:12px;color:var(--soft)}
+.ycal-h{display:flex;align-items:center;gap:10px;margin:8px 0 14px}.ycal-h b{font-size:20px;color:var(--petrole);min-width:3.2em;text-align:center}
+@media(max-width:860px){.ycal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.ycal{grid-template-columns:minmax(0,1fr)}}
+#at .nm{background:none;border:0;padding:0;min-height:0;font-weight:700;color:var(--petrole);text-decoration:underline;text-decoration-color:var(--rose);text-decoration-thickness:2px;text-underline-offset:3px;cursor:pointer;text-align:left}
+#at td{vertical-align:middle}#at select,#at input{min-height:38px;font-size:14.5px;padding:5px 8px}
 .scroll{overflow-x:auto}
 @media(max-width:860px){:root{--lw:150px}.band .wrap,.cols{grid-template-columns:minmax(0,1fr)}.fgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.gl .tg{display:none}}
 @media(max-width:600px){.fgrid{grid-template-columns:minmax(0,1fr)}.fgrid .two{grid-column:auto}.bars div{grid-template-columns:7em minmax(0,1fr) 2em}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}.alerts li,.alerts.wide li{grid-template-columns:minmax(0,1fr)}}
-#login,#noacc{max-width:440px;margin:8vh auto;padding:28px;border:1px solid var(--line);border-radius:14px}
+#login,#noacc{max-width:440px;margin:8vh auto;padding:28px;border:1px solid var(--line);border-top:8px solid var(--green);border-radius:24px;background:var(--card)}
 #login h2,#noacc h2{margin-bottom:14px}#login form{display:grid;gap:12px}#login .lnk{background:none;border:0;padding:0;color:var(--soft);text-decoration:underline;cursor:pointer;justify-self:start;font:inherit;font-size:14px}
 #acct{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:14px;color:var(--soft)}
 #noacc code{font-size:13px;word-break:break-all;background:var(--mist);padding:2px 6px;border-radius:6px}
@@ -161,7 +187,7 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
 </div>
 <div id="noacc" hidden>
   <h2>Accès en attente</h2>
-  <p>Votre compte <b id="na-mail"></b> est bien connecté, mais aucun rôle ne lui est encore attribué. Votre demande apparaît chez les éditeurs de l’outil (Paramètres › Comptes) : dès qu’ils vous auront donné accès, rechargez la page.</p>
+  <p>Votre compte <b id="na-mail"></b> est bien connecté, mais aucun rôle ne lui est encore attribué. Votre demande apparaît chez les éditeurs de l’outil (Paramètres › Agents) : dès qu’ils vous auront donné accès, rechargez la page.</p>
   <p class="note">Identifiant technique du compte : <code id="na-uid"></code></p>
   <button type="button" class="sm" id="na-out">Se déconnecter</button>
 </div>
@@ -169,13 +195,13 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
 <main hidden>
 <div id="v-ensemble" hidden>
   <div class="band"><div class="wrap">
-    <div><span class="num big" id="h-n">–</span><p id="h-t">points d’attention</p></div>
+    <div><span class="num big" id="h-n">–</span><p id="h-t">Points d’attention</p></div>
     <div class="kpis">
-      <div><span class="num" id="k1">–</span><span>marchés en préparation</span></div>
-      <div><span class="num" id="k2">–</span><span>tâches en retard</span></div>
-      <div><span class="num" id="k3">–</span><span>contrats en cours</span></div>
-      <div><span class="num" id="k4">–</span><span>montant HT des contrats en cours</span></div>
-      <div class="kw"><span class="num" id="k5">–</span><span id="k5t">titulaires différents sur les contrats en cours</span></div>
+      <div><span class="num" id="k1">–</span><span>Marchés en préparation</span></div>
+      <div><span class="num" id="k2">–</span><span>Tâches en retard</span></div>
+      <div><span class="num" id="k3">–</span><span>Contrats en cours</span></div>
+      <div><span class="num" id="k4">–</span><span>Montant HT des contrats en cours</span></div>
+      <div class="kw"><span class="num" id="k5">–</span><span id="k5t">Titulaires différents sur les contrats en cours</span></div>
     </div>
   </div></div>
   <div class="wrap"><section class="cols">
@@ -183,7 +209,7 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
     <div>
       <h3>Prochaines instances</h3><div id="next-ec"></div>
       <h3 style="margin-top:24px">Charge des 30 prochains jours</h3>
-      <div class="legend"><span><i style="background:var(--green)"></i>tâches service marchés</span><span><i style="background:var(--blue)"></i>tâches service prescripteur</span></div>
+      <div class="legend"><span><i style="background:var(--green)"></i>Marchés</span><span><i style="background:var(--rose)"></i>Prescripteur</span></div>
       <div class="bars" id="charge"></div>
     </div>
   </section></div>
@@ -198,11 +224,11 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
     <input id="pf-q" type="search" placeholder="Rechercher un marché" aria-label="Rechercher un marché">
     <select id="pf-s" aria-label="Service"></select>
     <select id="pf-a" aria-label="Personne"></select>
-    <select id="pf-r" aria-label="Qui fait"><option value="">Toutes les tâches</option><option value="Marchés">Tâches du service marchés</option><option value="Prescripteur">Tâches du service prescripteur</option></select>
+    <select id="pf-r" aria-label="Qui fait"><option value="">Toutes les tâches</option><option value="Marchés">Tâches Marchés</option><option value="Prescripteur">Tâches Prescripteur</option></select>
   </div>
   <div class="row"><div class="seg" id="ps" role="group" aria-label="Échelle"></div>
     <div class="tools"><button class="sm" id="p-open">Tout déplier</button><button class="sm" id="p-close">Tout replier</button><button class="sm" id="p-today">Aujourd’hui</button></div></div>
-  <div class="legend"><span><i style="background:var(--green)"></i>service marchés</span><span><i style="background:var(--blue)"></i>service prescripteur</span><span><i style="background:var(--ink);transform:rotate(45deg);border-radius:0"></i>jalon (conseil, notification)</span><span><i style="box-shadow:0 0 0 2px var(--red)"></i>en retard</span><span><i style="border:1px dashed var(--soft);height:5px"></i>planning initial (si décalé)</span><span><i style="background:var(--star);border-radius:0;width:13px;height:13px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)"></i>Réunion clé</span><span><i style="border-left:2px dashed var(--amber);border-radius:0;width:4px"></i>instance (conseil, bureau…)</span><span><i style="background:var(--red);width:3px;border-radius:0"></i>aujourd’hui</span></div>
+  <div class="legend"><span><i style="background:var(--green);border-radius:99px"></i>Marchés</span><span><i style="background:var(--rose);border-radius:99px"></i>Prescripteur</span><span><i style="background:var(--star);border-radius:50%"></i>Notification</span><span><i style="background:var(--star);border-radius:0;width:13px;height:13px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)"></i>Réunion clé</span><span><i style="box-shadow:0 0 0 2px var(--terra);border-radius:99px"></i>En retard</span><span><i style="border:1px dashed var(--soft);height:5px"></i>Planning initial (si décalé)</span><span><i style="border-left:2px dashed var(--moutarde);border-radius:0;width:4px"></i>Instance</span><span><i style="background:var(--terra);width:3px;border-radius:0"></i>Aujourd’hui</span></div>
   <div class="gw" id="pg"></div>
 </section></div></div>
 
@@ -216,58 +242,60 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
     <select id="cf-e" aria-label="Situation"></select>
   </div>
   <div class="row"><div class="tools"><div class="seg" id="cv" role="group" aria-label="Affichage"><button type="button" data-v="gantt">Gantt</button><button type="button" data-v="table">Tableau</button></div><div class="seg" id="cs" role="group" aria-label="Échelle"></div></div><button class="sm" id="c-today">Aujourd’hui</button></div>
-  <div class="legend"><span><i style="background:var(--green)"></i>période en cours (besoin récurrent)</span><span><i style="background:var(--soft)"></i>besoin ponctuel</span><span><i style="background:repeating-linear-gradient(135deg,var(--green) 0 3px,transparent 3px 6px);border:1px solid var(--green)"></i>reconductions possibles</span><span><i style="background:var(--amber);transform:rotate(45deg);border-radius:0;width:9px;height:9px"></i>date limite de décision de reconduction</span></div>
+  <div class="legend"><span><i style="background:var(--green);border-radius:99px"></i>Période en cours (besoin récurrent)</span><span><i style="background:var(--soft);border-radius:99px"></i>Besoin ponctuel</span><span><i style="background:repeating-linear-gradient(135deg,var(--green) 0 3px,transparent 3px 6px);border:1px solid var(--green)"></i>Reconductions possibles</span><span><i style="background:var(--moutarde);transform:rotate(45deg);border-radius:0;width:9px;height:9px"></i>Date limite de décision de reconduction</span></div>
   <div class="gw" id="cg"></div>
   <div class="scroll" id="ct-wrap" hidden><table class="stack" id="ct"><thead><tr><th>N° / objet</th><th>Titulaire</th><th class="r">Montant HT</th><th>Fin période</th><th>Reconductions</th><th>Terme définitif</th><th>Situation</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="c-tot"></p>
 </section></div></div>
 
 <div id="v-parametres" hidden><div class="wrap">
-  <div class="scroll ptabs" role="tablist"><a class="btn-l" href="#parametres" data-go="s-inst">Instances</a><a class="btn-l" href="#parametres" data-go="s-svc">Services prescripteurs</a><a class="btn-l" href="#parametres" data-go="s-ag">Agents et profils</a><a class="btn-l" href="#parametres" data-go="s-proc">Procédures</a><a class="btn-l" href="#parametres" data-go="s-opt">Options</a><a class="btn-l" href="#parametres" data-go="s-cpt">Comptes</a></div>
+  <div class="scroll ptabs" role="tablist"><a class="btn-l" href="#parametres" data-go="s-inst">Instances</a><a class="btn-l" href="#parametres" data-go="s-svc">Service</a><a class="btn-l" href="#parametres" data-go="s-ag">Agents</a><a class="btn-l" href="#parametres" data-go="s-proc">Procédures</a><a class="btn-l" href="#parametres" data-go="s-opt">Options</a></div>
   <section id="seed-box" hidden style="border:2px dashed var(--green);border-radius:12px;padding:18px;margin-top:16px">
     <h2>Premier lancement</h2>
     <p class="note">La base est vide. Chargez les procédures types (gré à gré, procédure adaptée, appels d’offres ouvert et restreint), les options et la liste des services. Vous pouvez aussi charger le jeu d’exemple fictif (agents, instances, marchés et contrats) pour découvrir l’outil, puis le supprimer.</p>
     <div class="tools"><button class="pri" type="button" id="seed-base">Charger les paramètres par défaut</button><button type="button" id="seed-all">Charger aussi les données d’exemple</button></div>
   </section>
   <section id="s-inst">
-    <h2>Instances et échéances</h2>
-    <p class="note">Les conseils communautaires servent de date d’ancrage aux appels d’offres. Modifiez une date ou un libellé directement dans le tableau : les plannings des marchés ancrés sur cette instance sont recalculés. Toutes les instances apparaissent en pointillés sur les plannings.</p>
-    <form id="ec-form" class="filters">
-      <select name="type" aria-label="Type d’instance"><option>Conseil communautaire</option><option>Bureau communautaire</option><option>Commission d’appel d’offres</option><option>Autre</option></select>
+    <div class="row"><h2>Instances</h2><div class="seg" id="ec-v" role="group" aria-label="Affichage"><button type="button" data-v="liste">Liste</button><button type="button" data-v="cal">Calendrier</button></div></div>
+    <p class="note">Les conseils communautaires servent de date d’ancrage aux appels d’offres. Modifiez une date directement dans la liste : les plannings des marchés ancrés sur cette instance sont recalculés. Toutes les instances apparaissent en pointillés sur les plannings. En vue calendrier, cliquez sur un jour pour y ajouter une instance.</p>
+    <form id="ec-form" class="filters" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto">
+      <select name="type" aria-label="Type d’instance"><option>Conseil communautaire</option><option>Envoi des délibérations</option><option>Commission d’appel d’offres</option></select>
       <input name="date" type="date" aria-label="Date">
-      <input name="libelle" placeholder="Libellé (facultatif)" aria-label="Libellé">
-      <button class="pri" type="submit">Ajouter l’échéance</button>
+      <button class="pri" type="submit">Ajouter l’instance</button>
     </form>
-    <div class="scroll"><table class="stack" id="et"><thead><tr><th>Date</th><th>Instance</th><th>Marchés ancrés sur cette date</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll" id="et-wrap"><table class="stack" id="et"><thead><tr><th>Date</th><th>Instance</th><th>Marchés ancrés sur cette date</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div id="ec-cal" hidden></div>
   </section>
   <section id="s-svc">
-    <h2>Services prescripteurs</h2>
+    <h2>Service</h2>
     <p class="note">Cette liste alimente les menus de la création de marché, des contrats et des agents.</p>
     <div id="sv-list"></div>
     <form id="sv-form" class="filters" style="grid-template-columns:minmax(0,2fr) auto;margin-top:8px"><input name="nom" placeholder="Nouveau service, par exemple Culture" aria-label="Nouveau service"><button class="pri" type="submit">Ajouter le service</button></form>
   </section>
   <section id="s-ag">
-    <div class="row"><h2>Agents et profils</h2><button class="pri" id="add-a" type="button">Ajouter un agent</button></div>
-    <p class="note">Renseignez chaque personne susceptible d’être affectée à une tâche : équipe, service, fonction, jours non travaillés et absences. Les indisponibilités décalent automatiquement ses tâches. Pour qu’un agent consulte son planning, créez son compte dans l’onglet <b>Comptes</b> (rôle Agent), puis liez ce compte dans sa fiche : il verra les marchés où il a une tâche et les contrats de son service.</p>
-    <div class="scroll"><table class="stack" id="at"><thead><tr><th>Agent</th><th>Fonction</th><th>Équipe</th><th>Compte lié</th><th>Jours non travaillés</th><th>Prochaines absences</th><th class="r">Tâches à venir</th></tr></thead><tbody></tbody></table></div>
+    <h2>Agents</h2>
+    <p class="note">Une ligne par personne. Renseignez son adresse e-mail pour lui ouvrir un accès : elle reçoit un e-mail pour choisir son mot de passe. <b>Éditeur</b> : voit et modifie tout. <b>Agent</b> : consulte les marchés où il a une tâche et les contrats de son service. <b>Sans accès</b> : aucun droit. Cliquez sur le nom pour renseigner les jours non travaillés et les absences, qui décalent automatiquement ses tâches.</p>
+    <form id="ag-form" class="filters" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr) auto">
+      <input name="email" type="email" placeholder="Adresse e-mail (facultatif)" aria-label="Adresse e-mail">
+      <input name="nom" placeholder="Nom de l’agent" aria-label="Nom de l’agent" required>
+      <select name="role" aria-label="Rôle"><option value="agent">Agent</option><option value="editeur">Éditeur</option><option value="demande">Sans accès</option></select>
+      <select name="service" aria-label="Service"></select>
+      <select name="equipe" aria-label="Équipe"><option value="Prescripteur">Service prescripteur</option><option value="Marchés">Service marchés</option></select>
+      <button class="pri" type="submit">Ajouter</button>
+    </form>
+    <div class="scroll"><table class="stack" id="at"><thead><tr><th>Adresse e-mail</th><th>Nom de l’agent</th><th>Rôle</th><th>Service</th><th>Équipe</th><th></th></tr></thead><tbody></tbody></table></div>
   </section>
   <section id="s-proc">
-    <div class="row"><h2>Procédures : étapes et durées types</h2>
-      <div class="tools"><select id="tp-sel" aria-label="Processus type" style="width:auto"></select><button class="sm" id="tp-new" type="button">Dupliquer</button></div></div>
-    <p class="note">Listez toutes les étapes de chaque procédure dans l’ordre, avec leur durée type (jours ouvrés, ou calendaires pour les délais réglementaires). Les sous-étapes liées à une option (négociation, sourcing, benchmark…) ne sont ajoutées que si l’option est cochée à la création. Cochez « Réunion clé » pour que l’outil propose une réunion service marchés / service prescripteur à la fin de l’étape. Une seule étape sert d’ancre. Les modifications valent pour les marchés créés ensuite.</p>
+    <div class="row"><h2>Procédures</h2>
+      <div class="tools"><select id="tp-sel" aria-label="Processus type" style="width:auto"></select><button class="sm" id="tp-new" type="button">Dupliquer</button><button class="sm" id="tp-xls" type="button">Exporter vers Excel</button><button class="sm" id="tp-imp" type="button">Importer depuis Excel</button><input type="file" id="tp-file" accept=".xlsx" hidden></div></div>
+    <p class="note">Listez toutes les étapes de chaque procédure dans l’ordre, avec leur durée type en jours ouvrés. Vous pouvez aussi exporter toutes les procédures vers Excel, les compléter, puis réimporter le fichier. Les sous-étapes liées à une option (négociation, sourcing, benchmark…) ne sont ajoutées que si l’option est cochée à la création. Cochez « Réunion clé » pour que l’outil propose une réunion Marchés / Prescripteur à la fin de l’étape. Une seule étape sert d’ancre. Les modifications valent pour les marchés créés ensuite.</p>
     <div id="tp-edit"></div>
   </section>
   <section id="s-opt">
-    <h2>Options proposées à la création d’un marché</h2>
-    <p class="note">Chaque option devient une case à cocher dans la boîte de dialogue. Ses sous-étapes se paramètrent dans chaque procédure (onglet Procédures) (colonne « Générée »).</p>
+    <h2>Options</h2>
+    <p class="note">Chaque option devient une case à cocher dans la boîte de dialogue. Ses sous-étapes se paramètrent dans chaque procédure (onglet Procédures, colonne « Générée »).</p>
     <div id="op-list"></div>
     <form id="op-form" class="filters" style="grid-template-columns:minmax(0,2fr) auto;margin-top:8px"><input name="nom" placeholder="Nouvelle option, par exemple Allotissement" aria-label="Nouvelle option"><button class="pri" type="submit">Ajouter l’option</button></form>
-  </section>
-  <section id="s-cpt">
-    <h2>Comptes et droits d’accès</h2>
-    <p class="note"><b>Éditeur</b> : voit et modifie tout. <b>Agent</b> : consulte uniquement les marchés où il a une tâche et les contrats de son service (une fois son compte lié à sa fiche agent). <b>Sans accès</b> : la personne s’est connectée mais n’a encore aucun droit. Créer un compte envoie à la personne un e-mail pour choisir son mot de passe. <b>Supprimer</b> retire immédiatement tout accès et délie la fiche agent ; recréer le compte avec la même adresse le réactive.</p>
-    <form id="ut-form" class="filters"><input name="email" type="email" placeholder="adresse e-mail" aria-label="Adresse e-mail" required><input name="nom" placeholder="Nom (facultatif)" aria-label="Nom"><select name="role" aria-label="Rôle"><option value="agent">Agent</option><option value="editeur">Éditeur</option></select><button class="pri" type="submit">Créer le compte</button></form>
-    <div class="scroll"><table class="stack" id="ut"><thead><tr><th>Compte</th><th>Rôle</th><th>Agent lié</th><th></th></tr></thead><tbody></tbody></table></div>
   </section>
 </div></div>
 </main>
