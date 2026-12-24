@@ -461,7 +461,7 @@ function openMarche(id){
   const m=S.M.find(x=>x.id===id);if(!m)return;
   cur={kind:'m',id,d:JSON.parse(JSON.stringify(m))};
   const notifie=m.contratAttribueId&&S.C.some(c=>c.id===m.contratAttribueId);
-  openDlg('Marché : '+m.objet,(S.admin?`<div class="topacts"><span class="note">Étapes finales :</span>${notifie?'':`<button type="button" class="stepb" id="m-att"><b>1</b> Attribution<small>Courriers aux attributaires pressentis</small></button>`}<button type="button" class="stepb pri" id="m-attr">${notifie?'Voir le contrat notifié':'<b>2</b> Notification<small>Crée le contrat en cours</small>'}</button></div>`:'')+'<div id="me"></div>',{extra:S.admin?`<button type="button" id="m-del">Supprimer le marché</button><button type="button" id="m-regen">Régénérer depuis le processus type</button>`:''});
+  openDlg('Marché : '+m.objet,(S.admin?`<div class="topacts"><span class="note">Étapes finales :</span><button type="button" class="stepb" id="m-att"><b>1</b> Attribution<small>Courriers aux attributaires pressentis</small></button><button type="button" class="stepb pri" id="m-attr">${notifie?'<b>2</b> Voir le contrat notifié<small>Onglet Contrats en cours</small>':'<b>2</b> Notification<small>Crée le contrat en cours</small>'}</button></div>`:'')+'<div id="me"></div>',{extra:S.admin?`<button type="button" id="m-del">Supprimer le marché</button><button type="button" id="m-regen">Régénérer depuis le processus type</button>`:''});
   renderMarche();showMeta(m);
 }
 function renderMarche(){
