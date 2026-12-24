@@ -751,7 +751,7 @@ function modeleDefaut(){const P=PC();const X=XL.x;
 let MODELE=null;
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function modeleBytes(){if(MODELE?.data)return unb64(MODELE.data);return new Uint8Array(await modeleDefaut().arrayBuffer())}
+async function modeleBytes(){await chargerModele();if(MODELE?.data)return unb64(MODELE.data);return new Uint8Array(await modeleDefaut().arrayBuffer())}
 /* remplace les {CHAMPS} d'un document Word, même quand Word a coupé un champ en plusieurs morceaux */
 function remplir(xml,V,pieces){const doc=new DOMParser().parseFromString(xml,'application/xml');if(doc.querySelector('parsererror'))throw new Error('xml');
   const WNS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -780,7 +780,7 @@ async function courrier(a){const m=S.M.find(x=>x.id===cur.id);const d=cur.d;cons
   }catch(e){console.warn(e);toast('Le modèle de courrier est illisible : réimportez-le au format Word (.docx).')}
 }
 /* Paramètres › Courriers : export et import du modèle */
-async function chargerModele(){if(MODELE!==null)return MODELE;return new Promise(r=>{let u=null;u=S.db.doc('config/courrier').onSnapshot(s=>{MODELE=s.exists?s.data():{};r(MODELE);if(u)setTimeout(u,0)},()=>{MODELE={};r(MODELE)})})}
+let modeleSub=null;async function chargerModele(){if(MODELE!==null&&modeleSub)return MODELE;return new Promise(r=>{let done=false;setTimeout(()=>{if(!done){done=true;MODELE=MODELE||{};r(MODELE)}},5000);modeleSub=S.db.doc('config/courrier').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.exists&&!done)return;MODELE=s.exists?s.data():{};if(!done){done=true;r(MODELE)}else renderModele()},()=>{MODELE={};if(!done){done=true;r(MODELE)}})})}
 async function renderModele(){const el=$('#mc-etat');if(!el)return;const tb=$('#mc-champs');if(tb&&!tb.rows.length)tb.innerHTML='<tbody>'+CHAMPS.map(([k,l])=>`<tr><td><code>{${k}}</code></td><td>${esc(l)}</td></tr>`).join('')+'</tbody>';const M=await chargerModele();
   el.innerHTML=M?.data?`Modèle utilisé : <b>${esc(M.nom||'modèle importé')}</b>, importé le ${M.date?new Date(M.date).toLocaleDateString('fr-FR'):'–'}.`:'Modèle utilisé : <b>modèle par défaut de l’outil</b>.';$('#mc-reset').hidden=!M?.data}
 $('#mc-dl').onclick=async()=>{await chargerModele();dlBlob(new Blob([await modeleBytes()],{type:DOCX}),MODELE?.data?(MODELE.nom||'modele-courrier-attribution.docx'):'modele-courrier-attribution.docx');toast('Modèle téléchargé : modifiez-le dans Word puis réimportez-le.')};
@@ -1112,7 +1112,7 @@ $('#logout').onclick=()=>S.auth.signOut();
 $('#na-out').onclick=()=>S.auth.signOut();
 
 let unsubs=[],started=false;
-function stopAll(){unsubs.forEach(f=>{try{f()}catch{}});unsubs=[];started=false;S.loaded=new Set();S.M=[];S.C=[];S.A=[];S.E=[];S.T=[];S.U=[];S.K=[];S.lues={};S.profil=null;S.admin=null}
+function stopAll(){unsubs.forEach(f=>{try{f()}catch{}});unsubs=[];started=false;S.loaded=new Set();S.M=[];S.C=[];S.A=[];S.E=[];S.T=[];S.U=[];S.K=[];S.lues={};S.profil=null;S.admin=null;if(modeleSub){try{modeleSub()}catch{}modeleSub=null}MODELE=null}
 function start(p){
   started=true;S.admin=p.role==='editeur';show(null);route();
   const db=S.db;const timer=setTimeout(()=>$('#sync').textContent='Base injoignable pour l’instant : données peut-être incomplètes (hors ligne).',10000);
