@@ -165,12 +165,45 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
 #login h2,#noacc h2{margin-bottom:14px}#login form{display:grid;gap:12px}#login .lnk{background:none;border:0;padding:0;color:var(--soft);text-decoration:underline;cursor:pointer;justify-self:start;font:inherit;font-size:14px}
 #acct{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:14px;color:var(--soft)}
 #noacc code{font-size:13px;word-break:break-all;background:var(--mist);padding:2px 6px;border-radius:6px}
+
+/* cloche de notifications */
+.bell{position:relative;border-radius:50%;width:44px;padding:0;display:grid;place-items:center;color:var(--petrole);border-color:transparent;background:var(--mist)}
+.bell:hover,.bell[aria-expanded=true]{background:var(--petrole);color:#fff}
+#bell-n{position:absolute;top:2px;right:0;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--terra);color:#fff;font-size:11.5px;font-weight:800;line-height:19px;text-align:center;border:2px solid var(--card)}
+#npanel{position:absolute;top:calc(100% - 4px);right:max(12px,calc((100vw - 1240px)/2));width:min(420px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--petrole);border-radius:18px;box-shadow:0 18px 40px rgba(28,43,54,.18);z-index:30}
+#npanel .nph{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
+#npanel .lnk{background:none;border:0;min-height:0;padding:0;color:var(--petrole);text-decoration:underline;font-size:13px}
+#npanel ul{list-style:none;margin:0;padding:6px}
+#npanel li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;padding:10px;border-radius:12px;cursor:pointer;font-size:14px}
+#npanel li:hover{background:var(--mist)}#npanel li i{width:9px;height:9px;border-radius:50%;margin-top:6px;background:transparent}
+#npanel li.unread i{background:var(--terra)}#npanel li.unread.n-anniv i{background:var(--green)}#npanel li:not(.unread){opacity:.7}#npanel li:not(.unread) b{font-weight:600}
+#npanel time{display:block;font-size:12px;color:var(--soft);margin-top:2px}
+/* lots, avenants, journal, attribution */
+.lots{display:grid;gap:8px;margin:8px 0}#lot-add,#av-add{margin:4px 0 14px}
+.lot{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}.lot.on{border-color:var(--green);box-shadow:0 0 0 3px rgba(137,172,118,.18)}
+.loth{display:flex;align-items:center;gap:6px;padding-right:6px}
+.lotb{flex:1;display:flex;justify-content:space-between;gap:12px;border:0;background:none;text-align:left;border-radius:0;padding:10px 14px}.lotb span{color:var(--soft);font-weight:500;font-size:14px;margin-left:auto;text-align:right}
+.lotb::after{content:"›";font-size:20px;line-height:1;color:var(--soft);transition:transform .15s}.lot.on .lotb::after{transform:rotate(90deg)}
+.lot.on .loth{background:var(--mist)}.lotf{padding:12px 14px}
+.warn{border:1px solid var(--red);border-left:6px solid var(--red);background:#fbeeea;color:#6e2d1e;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:14.5px}
+table.av input{min-height:38px;padding:5px 8px}
+.coms{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}
+.coms li{border:1px solid var(--line);border-left:5px solid var(--petrole);border-radius:12px;padding:8px 12px;background:var(--card)}
+.coms li.cm-positif{border-left-color:var(--green)}.coms li.cm-negatif{border-left-color:var(--terra)}
+.coms li div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}.coms li time{color:var(--soft)}.coms li .ico{margin-left:auto}
+.coms li.cm-positif .tag{color:var(--green-ink)}.coms li.cm-negatif .tag{color:var(--red)}.coms li.cm-info .tag{color:var(--petrole)}
+.coms p{margin:4px 0 0;white-space:pre-wrap}
+details.rex{border:1px solid var(--line);border-radius:14px;padding:8px 14px;margin:10px 0;background:var(--mist)}details.rex summary{cursor:pointer;font-weight:700;color:var(--petrole)}
+.attc{border:1px solid var(--line);border-left:5px solid var(--rose);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--card);display:grid;gap:10px}
+.pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 14px}.pcs .chk{font-size:14px;align-items:flex-start;min-height:0;padding:4px 0}.chk input{flex:none}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header><div class="wrap">
   <h1>Suivi des marchés publics</h1>
   <nav id="nav"></nav>
+  <button type="button" id="bell" class="bell" hidden aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm-2.2 15.5a2.3 2.3 0 0 0 4.4 0Z" fill="currentColor"/></svg><span id="bell-n" hidden></span></button>
+  <div id="npanel" hidden role="dialog" aria-label="Notifications"></div>
   <span id="sync">Connexion…</span>
   <span id="acct" hidden><span id="who"></span><button type="button" class="sm" id="logout">Déconnexion</button></span>
 </div></header>
@@ -201,7 +234,8 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
       <div><span class="num" id="k2">–</span><span>Tâches en retard</span></div>
       <div><span class="num" id="k3">–</span><span>Contrats en cours</span></div>
       <div><span class="num" id="k4">–</span><span>Montant HT des contrats en cours</span></div>
-      <div class="kw"><span class="num" id="k5">–</span><span id="k5t">Titulaires différents sur les contrats en cours</span></div>
+      <div><span class="num" id="k5">–</span><span id="k5t">Titulaires différents sur les contrats en cours</span></div>
+      <div><span class="num" id="k6">–</span><span id="k6t">Des contrats en cours attribués à des PME</span></div>
     </div>
   </div></div>
   <div class="wrap"><section class="cols">
@@ -249,7 +283,7 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
 </section></div></div>
 
 <div id="v-parametres" hidden><div class="wrap">
-  <div class="scroll ptabs" role="tablist"><a class="btn-l" href="#parametres" data-go="s-inst">Instances</a><a class="btn-l" href="#parametres" data-go="s-svc">Service</a><a class="btn-l" href="#parametres" data-go="s-ag">Agents</a><a class="btn-l" href="#parametres" data-go="s-proc">Procédures</a><a class="btn-l" href="#parametres" data-go="s-opt">Options</a></div>
+  <div class="scroll ptabs" role="tablist"><a class="btn-l" href="#parametres" data-go="s-inst">Instances</a><a class="btn-l" href="#parametres" data-go="s-svc">Service</a><a class="btn-l" href="#parametres" data-go="s-ag">Agents</a><a class="btn-l" href="#parametres" data-go="s-proc">Procédures</a><a class="btn-l" href="#parametres" data-go="s-opt">Options</a><a class="btn-l" href="#parametres" data-go="s-pie">Courriers</a></div>
   <section id="seed-box" hidden style="border:2px dashed var(--green);border-radius:12px;padding:18px;margin-top:16px">
     <h2>Premier lancement</h2>
     <p class="note">La base est vide. Chargez les procédures types (gré à gré, procédure adaptée, appels d’offres ouvert et restreint), les options et la liste des services. Vous pouvez aussi charger le jeu d’exemple fictif (agents, instances, marchés et contrats) pour découvrir l’outil, puis le supprimer.</p>
@@ -296,6 +330,16 @@ input.dp{background-image:linear-gradient(transparent,transparent);cursor:pointe
     <p class="note">Chaque option devient une case à cocher dans la boîte de dialogue. Ses sous-étapes se paramètrent dans chaque procédure (onglet Procédures, colonne « Générée »).</p>
     <div id="op-list"></div>
     <form id="op-form" class="filters" style="grid-template-columns:minmax(0,2fr) auto;margin-top:8px"><input name="nom" placeholder="Nouvelle option, par exemple Allotissement" aria-label="Nouvelle option"><button class="pri" type="submit">Ajouter l’option</button></form>
+  </section>
+  <section id="s-pie">
+    <h2>Courriers d’attribution</h2>
+    <p class="note">Ces pièces apparaissent comme cases à cocher dans la boîte de dialogue « Attribution » d’un marché : les pièces cochées sont demandées à l’attributaire pressenti dans son courrier.</p>
+    <h3>Pièces administratives</h3>
+    <div id="pc-list"></div>
+    <form id="pc-form" class="filters" style="grid-template-columns:minmax(0,2fr) auto;margin-top:8px"><input name="nom" placeholder="Nouvelle pièce, par exemple Certificat de qualification" aria-label="Nouvelle pièce"><button class="pri" type="submit">Ajouter la pièce</button></form>
+    <h3 style="margin-top:22px">Mise en page du courrier</h3>
+    <div class="fgrid"><label>Délai de production par défaut (jours)<input id="pc-delai" type="number" min="1"></label><label>Lieu (« Fait à … »)<input id="pc-lieu" placeholder="Par exemple Le Quesnoy"></label>
+      <label class="two">En-tête (une ligne par ligne du courrier)<textarea id="pc-entete" rows="3"></textarea></label><label class="two">Signataire<textarea id="pc-signataire" rows="3"></textarea></label></div>
   </section>
 </div></div>
 </main>

@@ -50,6 +50,20 @@ service cloud.firestore {
       allow write: if editeur();
     }
 
+    // Journal des contrats : chacun commente les contrats qu'il peut lire, supprime ses propres commentaires
+    match /commentaires/{id} {
+      allow read: if editeur() || (actif() && resource.data['service'] == profil()['service']);
+      allow create: if actif() && request.resource.data.auteur == request.auth.uid
+        && (editeur() || (request.resource.data['service'] == profil()['service']
+            && get(/databases/$(database)/documents/contrats/$(request.resource.data.contratId)).data['service'] == profil()['service']));
+      allow delete: if editeur() || (actif() && resource.data.auteur == request.auth.uid);
+    }
+
+    // Notifications lues : chacun ne lit et n'écrit que les siennes
+    match /notifs/{uid} {
+      allow read, write: if actif() && request.auth.uid == uid;
+    }
+
     // Référentiels partagés : lisibles par tout compte autorisé, modifiables par les éditeurs
     match /agents/{id} {
       allow read: if actif();

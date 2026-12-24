@@ -89,6 +89,16 @@ Envoyez le lien GitHub Pages aux utilisateurs. Dans Chrome, ils l’ouvrent puis
 
 Pour publier une nouvelle version, remplacez les fichiers modifiés dans le dépôt GitHub (Add file › Upload files). Ne remplacez **pas** `firebase-config.js` par la version vierge. Les utilisateurs reçoivent la nouvelle version à leur prochaine ouverture (deux ouvertures au plus pour l’application installée).
 
+## Du marché au contrat
+
+- **Attribution** (boîte de dialogue d’un marché, onglet Planification) : saisissez le ou les attributaires pressentis, leurs lots et cochez les pièces manquantes. Chaque courrier se télécharge au format Word, prêt à envoyer. La liste des pièces, le délai, l’en-tête et le signataire se règlent dans Paramètres › Courriers.
+- **Notification** : crée le contrat dans Contrats en cours, avec un lot par attributaire si le marché est alloti. Cochez les informations communes à tous les lots (titulaire, dates, reconductions) ; cliquez sur un lot pour compléter le reste.
+- **Avenants** : dans la fiche d’un contrat. Une alerte rouge apparaît dès que les avenants cumulés atteignent 7,5 % du montant initial (fournitures et services) ou 12,5 % (travaux), soit avant les limites de 10 % et 15 % de l’article R. 2194-8 du code de la commande publique.
+- **Journal du contrat** : tout agent qui voit le contrat peut y noter ce qui se passe bien ou non. Ces retours s’affichent dans le marché de renouvellement.
+- **Notifications** (cloche en haut) : anniversaire de chaque contrat dont l’agent est gestionnaire ou référent, tâches en retard, avenants proches de la limite.
+
+Après cette mise à jour, **recollez le fichier `firestore.rules`** dans la console Firebase (étape 4) et publiez-le : il autorise le journal des contrats et les notifications.
+
 ## Bon à savoir
 
 - **Quotas gratuits Firebase** : 50 000 lectures et 20 000 écritures par jour, largement suffisants pour un service de quelques dizaines de personnes.

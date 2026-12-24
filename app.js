@@ -46,7 +46,7 @@ const ECTYPES=["Conseil communautaire","Envoi des délibérations","Commission d
 const ecCls=t=>t==="Conseil communautaire"?"ev-c":t==="Envoi des délibérations"?"ev-d":t==="Commission d’appel d’offres"?"ev-a":"ev-o";
 
 const OPT0=[{id:'negociation',nom:'Négociation'},{id:'sourcing',nom:'Sourcing'},{id:'benchmark',nom:'Benchmark'}];
-const S={SV:[],O:OPT0,admin:null,me:null,db:null,auth:null,profil:null,M:[],C:[],A:[],E:[],T:[],U:[],loaded:new Set(),
+const S={SV:[],O:OPT0,admin:null,me:null,db:null,auth:null,profil:null,M:[],C:[],A:[],E:[],T:[],U:[],K:[],P:null,lues:{},loaded:new Set(),
   pscale:'trimestre',cscale:'semestre',cview:'gantt',open:new Set(),openInit:false,tpSel:null,tpDraft:null};
 const NEED=['marches','contrats','agents','echeances','modeles','utilisateurs'];
 const monAgent=()=>S.profil?.agentId||S.A.find(a=>a.userId&&a.userId===S.me)?.id||'';
@@ -65,7 +65,7 @@ const isMs=t=>t.acteur==='Jalon'||t.acteur==='Réunion';
 const lateT=t=>t.statut!=='Fait'&&t.fin&&t.fin<TODAY&&!isMs(t);
 function infoM(m){
   const s=SCHED.get(m.id);
-  if(m.contratAttribueId&&S.C.some(c=>c.id===m.contratAttribueId))return{s,st:'Attribué',cl:'t-green',late:[],done:true};
+  if(m.contratAttribueId&&S.C.some(c=>c.id===m.contratAttribueId))return{s,st:'Notifié',cl:'t-green',late:[],done:true};
   if(!s||!s.ok)return{s,st:'Date d’ancrage à saisir',cl:'t-grey',late:[]};
   const late=s.T.filter(lateT);const todo=s.T.filter(t=>t.statut!=='Fait'&&!isMs(t));
   let st,cl;
@@ -149,7 +149,8 @@ function render(){
   if(v==='ensemble')renderEnsemble();
   if(v==='planification')renderPlan(true);
   if(v==='contrats')renderContrats(true);
-  if(v==='parametres'){renderParams();renderEquipe();}
+  if(v==='parametres'){renderParams();renderEquipe();renderPieces();}
+  renderBell();
 }
 
 /* ---------- vue d'ensemble ---------- */
@@ -160,7 +161,8 @@ function renderEnsemble(){
     for(const t of i.late)al.push({d:t.fin,t:'En retard : '+t.nom,o:m.objet+(t.agentId?' · '+nom(t.agentId):''),cl:'t-red',k:'m',id:m.id});
     for(const t of i.s.T)if(t.acteur==='Réunion'&&t.statut!=='Fait'&&t.debut>=addD(TODAY,-7)&&t.debut<=addD(TODAY,21))al.push({d:t.debut,t:'Réunion à organiser : '+t.nom.replace(/^Réunion marchés \/ prescripteur : /,''),o:m.objet+' · service marchés et service prescripteur',cl:'t-amber',k:'m',id:m.id});
     for(const t of i.s.T)if(t.statut==='À faire'&&!isMs(t)&&t.debut>=TODAY&&t.debut<=addD(TODAY,14))al.push({d:t.debut,t:'À démarrer : '+t.nom,o:m.objet+(t.agentId?' · '+nom(t.agentId):' · non affecté'),cl:'t-amber',k:'m',id:m.id});}
-  for(const c of S.C){const i=infoC(c);if(i.txt)al.push({d:i.date,t:i.txt,o:(c.numero?c.numero+' · ':'')+c.objet,cl:i.cl,k:'c',id:c.id})}
+  for(const c of S.C){const i=infoC(c);if(i.txt)al.push({d:i.date,t:i.txt,o:(c.numero?c.numero+' · ':'')+c.objet,cl:i.cl,k:'c',id:c.id});
+    for(const x of avAlerts(c))al.push({d:null,t:`Avenants cumulés : ${pct(x.pct)} du montant initial`,o:c.objet+(x.u.label?' · '+x.u.label:'')+` · limite de ${LIM(c).max} % (${LIM(c).txt})`,cl:'t-red',k:'c',id:c.id})}
   if(S.loaded.has('modeles')&&!S.T.length)al.push({d:null,t:'Premier lancement : chargez les procédures types',o:'Paramètres › Premier lancement (et, si vous le souhaitez, le jeu d’exemple fictif)',cl:'t-amber',k:'s',id:'seed'});
   for(const u of S.U)if(u.role==='demande')al.push({d:null,t:'Demande d’accès : '+(u.nom||u.email),o:u.email+' · attribuez un rôle dans Paramètres › Agents',cl:'t-amber',k:'u',id:u.id});
   al.sort((a,b)=>(a.d||0)-(b.d||0));
@@ -170,8 +172,10 @@ function renderEnsemble(){
   $('#k1').textContent=S.M.filter(m=>!infoM(m).done).length;
   $('#k2').textContent=S.M.reduce((s,m)=>s+infoM(m).late.length,0);
   $('#k3').textContent=act.length;{const norm=t=>String(t||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s.,'’-]+/g,' ').trim();
-    const T=new Map();for(const c of act){const k=norm(c.titulaire);if(k)T.set(k,(T.get(k)||0)+1)}const multi=[...T.values()].filter(n=>n>1).length;
-    $('#k5').textContent=T.size;$('#k5t').textContent=(T.size>1?'Titulaires différents':'Titulaire')+' sur les contrats en cours'+(multi?` · dont ${multi} avec plusieurs contrats`:'');}$('#k4').textContent=eurK(act.reduce((s,c)=>s+(+c.montantHT||0),0));
+    const T=new Map();for(const c of act)for(const u of unites(c)){const k=norm(u.titulaire);if(k)T.set(k,(T.get(k)||0)+1)}
+    const U=act.flatMap(unites);const kn=U.filter(u=>u.pme===true||u.pme===false);const np=kn.filter(u=>u.pme).length;
+    $('#k6').textContent=kn.length?Math.round(np/kn.length*100)+' %':'–';$('#k6t').textContent=`Des contrats en cours attribués à des PME${kn.length?` · ${np} sur ${kn.length}${U.length>act.length?' (lots compris)':''}`:''}${U.length-kn.length?` · ${U.length-kn.length} non renseigné${U.length-kn.length>1?'s':''}`:''}`;const multi=[...T.values()].filter(n=>n>1).length;
+    $('#k5').textContent=T.size;$('#k5t').textContent=(T.size>1?'Titulaires différents':'Titulaire')+' sur les contrats en cours'+(multi?` · dont ${multi} avec plusieurs contrats`:'');}$('#k4').textContent=eurK(act.reduce((s,c)=>s+montantActuel(c),0));
   $('#alerts').innerHTML=al.length?al.slice(0,14).map(a=>`<li data-k="${a.k}" data-id="${esc(a.id)}" tabindex="0"><time class="${a.cl}">${fd(a.d)}</time><span><b>${esc(a.t)}</b><span class="sub">${esc(a.o)}</span></span><span class="tag ${a.cl}">${a.k==='c'?'Contrat':a.k==='u'?'Compte':a.k==='s'?'Paramètres':'Marché'}</span></li>`).join(''):'<li class="empty" style="display:block">Rien d’urgent pour le moment.</li>';
   const ne=S.E.filter(e=>pd(e.date)>=TODAY).sort((a,b)=>a.date<b.date?-1:1).slice(0,5);
   $('#next-ec').innerHTML=ne.length?`<ul class="alerts">${ne.map(e=>{const ms=S.M.filter(m=>m.echeanceId===e.id);return`<li style="cursor:default"><time>${fd(pd(e.date))}</time><span><b>${esc(e.type)}</b><span class="sub">${ms.length?esc(ms.map(m=>m.objet).join(' · ')):'Aucun marché ancré'}</span></span><span class="tag t-amber">${ms.length}</span></li>`}).join('')}</ul>`:'<p class="note">Aucune instance à venir. Ajoutez-les dans Paramètres.</p>';
@@ -243,11 +247,11 @@ function renderContrats(full){
   document.querySelectorAll('#cv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.cview));
   const L=cFiltered();const g=S.cview==='gantt';
   $('#cg').hidden=!g;$('#cs').hidden=!g;$('#c-today').hidden=!g;$('#ct-wrap').hidden=g;
-  if(g){const rows=L.map(([c,i])=>({attrs:S.admin?` data-k="c" data-id="${esc(c.id)}" style="cursor:pointer"`:'',label:`<span class="tw" title="${esc(c.objet)}"><span class="tag ${i.cl} tg">${esc(i.st)}</span><b>${esc(c.objet)}</b></span><span class="sub">${esc([c.titulaire,c.service,c.type||'Récurrent'].filter(Boolean).join(' · '))}</span>`,
+  if(g){const rows=L.map(([c,i])=>({attrs:` data-k="c" data-id="${esc(c.id)}" style="cursor:pointer"`,label:`<span class="tw" title="${esc(c.objet)}"><span class="tag ${i.cl} tg">${esc(i.st)}</span><b>${esc(c.objet)}</b></span><span class="sub">${esc([aLots(c)?c.lots.length+' lots':'',c.titulaire,c.service,c.type||'Récurrent'].filter(Boolean).join(' · '))}</span>`,
       bars:[{a:i.deb||i.fin,b:i.fin,cls:i.rec?'b-rec':'b-pon',title:`Période en cours : ${fd(i.deb)} → ${fd(i.fin)} · ${eur(c.montantHT)} HT`},i.reco?{a:addD(i.fin,1),b:i.finMax,cls:'b-opt',title:`${i.reco} reconduction(s) possible(s) jusqu’au ${fd(i.finMax)}`}:{},i.dec?{a:i.dec,ms:true,cls:'dec',title:'Décision de reconduction avant le '+fd(i.dec)}:{}]}));
     rows.headLabel=L.length+' contrat'+(L.length>1?'s':'');gantt($('#cg'),rows,S.cscale,null,!full);}
-  else $('#ct tbody').innerHTML=L.map(([c,i])=>`<tr class="click" data-k="c" data-id="${esc(c.id)}" tabindex="0"><td><b>${esc(c.objet)}</b><span class="sub">${esc([c.numero,c.service,c.type||'Récurrent'].filter(Boolean).join(' · '))}</span></td><td>${esc(c.titulaire)}</td><td class="r">${eur(c.montantHT)}</td><td>${fd(i.fin)}</td><td>${i.reco?i.reco+' × '+i.dur+' mois':'aucune'}</td><td>${fd(i.finMax)}</td><td><span class="tag ${i.cl}">${esc(i.st)}</span></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Aucun contrat.</td></tr>';
-  $('#c-tot').textContent=`${L.length} contrat(s) · ${eur(L.reduce((s,[c])=>s+(+c.montantHT||0),0))} HT`;
+  else $('#ct tbody').innerHTML=L.map(([c,i])=>`<tr class="click" data-k="c" data-id="${esc(c.id)}" tabindex="0"><td><b>${esc(c.objet)}</b><span class="sub">${esc([c.numero,c.service,c.type||'Récurrent'].filter(Boolean).join(' · '))}</span></td><td>${esc(c.titulaire)}${aLots(c)?`<span class="sub">${c.lots.length} lots</span>`:''}</td><td class="r">${eur(montantActuel(c))}${avAlerts(c).length?'<span class="sub t-red">Avenants : '+pct(Math.max(...avAlerts(c).map(x=>x.pct)))+'</span>':(c.avenants||[]).length?`<span class="sub">${c.avenants.length} avenant${c.avenants.length>1?'s':''}</span>`:''}</td><td>${fd(i.fin)}</td><td>${i.reco?i.reco+' × '+i.dur+' mois':'aucune'}</td><td>${fd(i.finMax)}</td><td><span class="tag ${i.cl}">${esc(i.st)}</span></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Aucun contrat.</td></tr>';
+  $('#c-tot').textContent=`${L.length} contrat(s) · ${eur(L.reduce((s,[c])=>s+montantActuel(c),0))} HT`;
 }
 ['#cf-q','#cf-s','#cf-t','#cf-e'].forEach(s=>$(s).addEventListener('input',()=>renderContrats()));
 $('#cv').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.cview=b.dataset.v;renderContrats()}};
@@ -362,7 +366,7 @@ $('#sv-list').addEventListener('change',async e=>{const i=e.target.dataset.sv;if
   for(const c of S.C.filter(x=>x.service===old)){const{id,...b}=c;await put('contrats/'+id,{...b,service:v})}});
 $('#sv-list').addEventListener('click',e=>{const i=e.target.dataset.svdel;if(i==null)return;if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Confirmer';return}saveSv(S.SV.filter((_,j)=>j!==+i))});
 $('#sv-form').addEventListener('submit',e=>{e.preventDefault();const v=String(new FormData(e.target).get('nom')||'').trim();if(!v)return;if(S.SV.includes(v))return toast('Ce service existe déjà.');saveSv([...S.SV,v]);e.target.reset()});
-const PTABS=['s-inst','s-svc','s-ag','s-proc','s-opt'];
+const PTABS=['s-inst','s-svc','s-ag','s-proc','s-opt','s-pie'];
 function ptab(id){if(id)S.ptab=id;const cur=PTABS.includes(S.ptab)?S.ptab:'s-inst';
   for(const k of PTABS){const el=document.getElementById(k);if(el)el.hidden=k!==cur}
   document.querySelectorAll('.ptabs [data-go]').forEach(a=>a.setAttribute('aria-selected',a.dataset.go===cur))}
@@ -376,7 +380,7 @@ $('#op-form').addEventListener('submit',e=>{e.preventDefault();const v=String(ne
 
 /* ---------- écriture ---------- */
 async function put(path,body){
-  if(!S.db||!S.admin){toast('Modification impossible : accès en lecture seule.');return false}
+  if(!S.db||(!S.admin&&!path.startsWith('commentaires/'))){toast('Modification impossible : accès en lecture seule.');return false}
   body={...body,updatedAt:new Date().toISOString()};if(S.me)body.updatedBy=S.me;
   if(path.startsWith('marches/'))body.membres=membresOf(body);
   try{await S.db.doc(path).set(body);return true}
@@ -456,7 +460,7 @@ function readNew(){const d=cur.d;for(const el of document.querySelectorAll('#nw 
 function openMarche(id){
   const m=S.M.find(x=>x.id===id);if(!m)return;
   cur={kind:'m',id,d:JSON.parse(JSON.stringify(m))};
-  openDlg('Marché : '+m.objet,'<div id="me"></div>',{extra:S.admin?`<button type="button" class="pri" id="m-attr">${m.contratAttribueId&&S.C.some(c=>c.id===m.contratAttribueId)?'Voir le contrat attribué':'Attribuer le marché'}</button><button type="button" id="m-del">Supprimer le marché</button><button type="button" id="m-regen">Régénérer depuis le processus type</button>`:''});
+  openDlg('Marché : '+m.objet,'<div id="me"></div>',{extra:S.admin?`${m.contratAttribueId&&S.C.some(c=>c.id===m.contratAttribueId)?'':`<button type="button" id="m-att">${m.attribution?.attributaires?.some(a=>a.nom)?'Attribution (courriers)':'Attribution'}</button>`}<button type="button" class="pri" id="m-attr">${m.contratAttribueId&&S.C.some(c=>c.id===m.contratAttribueId)?'Voir le contrat notifié':'Notification'}</button><button type="button" id="m-del">Supprimer le marché</button><button type="button" id="m-regen">Régénérer depuis le processus type</button>`:''});
   renderMarche();showMeta(m);
 }
 function renderMarche(){
@@ -472,6 +476,7 @@ function renderMarche(){
    <label class="two">Remplace le contrat<select name="contratId"${ro}>${opts(S.C.map(c=>[c.id,(c.numero?c.numero+' · ':'')+c.objet]),d.contratId,'Aucun')}</select></label>
    <label class="full">Notes<textarea name="notes" rows="2"${ro}>${esc(d.notes)}</textarea></label></div>
    <div class="calc" id="me-sum"></div>
+   ${d.contratId&&comsOf(d.contratId).length?`<details class="rex"><summary>Retours d’expérience du contrat précédent (${comsOf(d.contratId).length})</summary>${comHtml(comsOf(d.contratId),false)}</details>`:''}
    <div class="scroll"><table class="tt"><thead><tr><th>Tâche</th><th>Qui</th><th>Agent</th><th>Durée</th><th>Unité</th><th title="Démarre avec la tâche précédente">Parallèle</th><th>Statut</th><th>Début prévu</th><th>Fin prévue</th><th>Début réel</th><th>Fin réelle</th><th>Recalé</th><th></th></tr></thead><tbody>${(d.taches||[]).map((t,i)=>`<tr>
     <td${t.niveau==='sous'?' style="padding-left:22px"':''}><input data-ti="${i}" data-k="nom" value="${esc(t.nom)}"${ro} aria-label="Tâche">${t.ancre?'<span class="sub">◆ ancre</span>':t.niveau==='sous'?'<span class="sub">sous-étape</span>':''}</td>
     <td><select data-ti="${i}" data-k="acteur"${ro} aria-label="Qui">${opts(ACTEURS,t.acteur)}</select></td>
@@ -499,51 +504,241 @@ function datesMarche(s){
 }
 function readMarcheHead(){for(const el of document.querySelectorAll('#me .fgrid [name]'))cur.d[el.name]=el.value;}
 
-/* Contrat */
-function openContrat(id,pre){
+/* Contrat : lots, avenants, journal */
+const NUMF=['montantHT','reconductionsRestantes','dureeReconductionMois','preavisMois','nouveauMontant'];
+const LIM=c=>c?.nature==='Travaux'?{alerte:12.5,max:15,txt:'travaux'}:{alerte:7.5,max:10,txt:'fournitures et services'};
+const pct=n=>(n>0?'+':'')+n.toLocaleString('fr-FR',{maximumFractionDigits:1})+' %';
+const aLots=c=>Array.isArray(c?.lots)&&c.lots.length>0;
+const cm=c=>({dates:true,reco:true,titulaire:false,...(c?.communs||{})});
+const lotLab=l=>'Lot '+(l.numero||'?')+(l.intitule?' – '+l.intitule:'');
+/* chaque lot est une attribution ; un marché non alloti en compte une */
+function unites(c){
+  if(!aLots(c))return[{id:'',label:'',titulaire:c.titulaire,pme:c.pme,localisation:c.localisation,init:+c.montantHT||0}];
+  const k=cm(c);return c.lots.map(l=>({id:l.id,label:lotLab(l),titulaire:k.titulaire?c.titulaire:l.titulaire,pme:k.titulaire?c.pme:l.pme,localisation:k.titulaire?c.localisation:l.localisation,init:+l.montantHT||0}));
+}
+function avInfo(c,u){
+  const rows=(c.avenants||[]).filter(a=>(a.lotId||'')===(u.id||'')).sort((a,b)=>(+a.numero||0)-(+b.numero||0));let prev=u.init;
+  const R=rows.map(a=>{if(a.financier&&a.nouveauMontant!=null&&a.nouveauMontant!==''){const imp=+a.nouveauMontant-prev;prev=+a.nouveauMontant;return{a,imp}}return{a,imp:null}});
+  return{init:u.init,actuel:prev,pct:u.init?(prev-u.init)/u.init*100:0,R};
+}
+const montantActuel=c=>unites(c).reduce((s,u)=>s+avInfo(c,u).actuel,0);
+function avAlerts(c){const L=LIM(c);return unites(c).map(u=>({u,...avInfo(c,u)})).filter(x=>x.pct>=L.alerte)}
+const avMsg=(c,x)=>{const L=LIM(c);return`${x.u.label?x.u.label+' : ':''}les avenants cumulés représentent <b>${pct(x.pct)}</b> du montant initial (${eur(x.init)} → ${eur(x.actuel)} HT). `+(x.pct>=L.max?`<b>La limite de ${L.max} % est dépassée</b> pour une modification de faible montant en ${L.txt} (article R. 2194-8 du code de la commande publique).`:`Vous approchez de la limite de ${L.max} % applicable aux ${L.txt} (article R. 2194-8 du code de la commande publique).`)};
+
+function openContrat(id,pre,notif){
   const c=id?S.C.find(x=>x.id===id):null;if(id&&!c)return;
-  const d=c?{...c}:(pre||{type:'Récurrent',nature:'Services',reconductionsRestantes:0,dureeReconductionMois:12,preavisMois:3});
-  cur={kind:'c',id:id||null,d};const ro=!S.admin?' disabled':'';const T=[...S.T].sort((a,b)=>(a.ordre||9)-(b.ordre||9));
-  const f=(k,l,t='text',cls='')=>`<label${cls?` class="${cls}"`:''}>${l}<input name="${k}" type="${t}" value="${esc(d[k])}"${t==='number'?' min="0" step="any"':''}${ro}></label>`;
-  const i=c?infoC(c):null;
-  openDlg(c?'Contrat : '+c.objet:'Nouveau contrat',`<div class="fgrid">${f('numero','N° de marché')}${f('objet','Objet','text','two')}<label>Service bénéficiaire${svcSel('service',d.service,ro)}</label>
+  const d=JSON.parse(JSON.stringify(c||pre||{type:'Récurrent',nature:'Services',reconductionsRestantes:0,dureeReconductionMois:12,preavisMois:3}));
+  d.lots=d.lots||[];d.avenants=d.avenants||[];d.communs=cm(d);
+  cur={kind:'c',id:id||null,d,notif:notif||null,ol:d.lots.length===1?0:null};
+  const i=c?infoC(c):null;const nk=S.K.filter(k=>k.contratId===id).length;
+  openDlg(notif?'Notification : '+d.objet:c?'Contrat : '+c.objet:'Nouveau contrat','<div id="cf"></div>',
+    {ok:notif?'Notifier et créer le contrat':'Enregistrer',extra:(c?`<button type="button" id="c-com">Journal du contrat${nk?' ('+nk+')':''}</button>`:'')+(notif?'<button type="button" id="at-back">Retour au marché</button>':'')+(S.admin&&c?`<button type="button" id="c-del">Supprimer</button>${i.reco?'<button type="button" id="c-reco">Reconduire</button><button type="button" id="c-noreco">Ne pas reconduire</button>':''}${i.rec&&!i.lie?'<button type="button" id="c-renew">Planifier le renouvellement</button>':''}`:'')});
+  renderCF();showMeta(c);
+}
+function renderCF(){
+  const d=cur.d,ro=!S.admin?' disabled':'',k=d.communs,L=d.lots,lots=L.length>0;const c=cur.id?S.C.find(x=>x.id===cur.id):null;
+  const T=[...S.T].sort((a,b)=>(a.ordre||9)-(b.ordre||9));
+  const f=(n,l,t='text',cls='')=>`<label${cls?` class="${cls}"`:''}>${l}<input name="${n}" type="${t}" value="${esc(d[n])}"${t==='number'?' min="0" step="any"':''}${ro}></label>`;
+  const lf=(i,n,l,t='text',cls='')=>`<label${cls?` class="${cls}"`:''}>${l}<input data-li="${i}" data-lf="${n}" type="${t}" value="${esc(L[i][n])}"${t==='number'?' min="0" step="any"':''}${ro}></label>`;
+  const tit=(get,attr)=>`<label class="two">Titulaire<input ${attr('titulaire')} value="${esc(get('titulaire'))}" list="tits" autocomplete="off"${ro}></label><label>Localisation du titulaire<select ${attr('localisation')}${ro}>${opts(LOCS,get('localisation'),'Non renseignée')}</select></label><div class="lab"><span>Taille de l’entreprise</span><label class="chk"><input type="checkbox" ${attr('pme')}${get('pme')?' checked':''}${ro}>Le titulaire est une PME</label></div>`;
+  const dates=(get,attr)=>`<label>Date de notification<input type="date" ${attr('dateDebut')} value="${esc(get('dateDebut'))}"${ro}></label><label>Fin de la période en cours<input type="date" ${attr('dateFin')} value="${esc(get('dateFin'))}"${ro}></label>`;
+  const reco=(get,attr)=>`<label>Reconductions restantes<input type="number" min="0" ${attr('reconductionsRestantes')} value="${esc(get('reconductionsRestantes'))}"${ro}></label><label>Durée d’une reconduction (mois)<input type="number" min="0" ${attr('dureeReconductionMois')} value="${esc(get('dureeReconductionMois'))}"${ro}></label><label>Préavis de non-reconduction (mois)<input type="number" min="0" ${attr('preavisMois')} value="${esc(get('preavisMois'))}"${ro}></label>`;
+  const M=n=>`name="${n}"`,G=n=>d[n];
+  const head=cur.notif?`<p class="note">Le contrat reprend l’objet, le service, la nature, la procédure et le type de besoin du marché. Ajoutez un lot par attribution si le marché est alloti.</p><div class="fgrid">${f('numero','N° de marché')}`
+    :`<div class="fgrid">${f('numero','N° de marché')}${f('objet','Objet','text','two')}<label>Service bénéficiaire${svcSel('service',d.service,ro)}</label>
     <label>Nature<select name="nature"${ro}>${opts(NATURES,d.nature)}</select></label>
     <label>Type de besoin<select name="type"${ro}>${opts(['Récurrent','Ponctuel'],d.type||'Récurrent')}</select></label>
-    ${f('procedure','Procédure de passation')}<label>Processus type pour le renouvellement<select name="modele"${ro}>${opts(T.map(t=>[t.id,t.nom]),d.modele,'–')}</select></label>
-    ${f('titulaire','Titulaire')}<label>Localisation du titulaire<select name="localisation"${ro}>${opts(LOCS,d.localisation,'Non renseignée')}</select></label><div class="lab"><span>Taille de l’entreprise</span><label class="chk"><input type="checkbox" name="pme"${d.pme?' checked':''}${ro}>Le titulaire est une PME</label></div>${f('montantHT','Montant HT sur toute la durée (€)','number')}${f('dateDebut','Date de notification','date')}${f('dateFin','Fin de la période en cours','date')}
-    ${f('reconductionsRestantes','Reconductions restantes','number')}${f('dureeReconductionMois','Durée d’une reconduction (mois)','number')}${f('preavisMois','Préavis de non-reconduction (mois)','number')}
-    <label class="full">Notes<textarea name="notes" rows="2"${ro}>${esc(d.notes)}</textarea></label></div>
-    ${i?`<div class="calc">Terme définitif : <b>${fd(i.finMax)}</b>${i.dec?` · décision de reconduction avant le <b>${fd(i.dec)}</b>`:''} · situation : <span class="${i.cl}">${esc(i.st)}</span>${i.lie?' · renouvellement : '+esc(i.lie.objet):''}</div>`:''}`,
-    {extra:S.admin&&c?`<button type="button" id="c-del">Supprimer</button>${i.reco?'<button type="button" id="c-reco">Reconduire</button><button type="button" id="c-noreco">Ne pas reconduire</button>':''}${i.rec&&!i.lie?'<button type="button" id="c-renew">Planifier le renouvellement</button>':''}`:''});
-  showMeta(c);
+    ${f('procedure','Procédure de passation')}<label>Processus type pour le renouvellement<select name="modele"${ro}>${opts(T.map(t=>[t.id,t.nom]),d.modele,'–')}</select></label>`;
+  const who=`<label>Gestionnaire (service marchés)<select name="gestionnaireId"${ro}>${opts(agentsOf('Marchés'),d.gestionnaireId,'Non désigné')}</select></label><label>Référent (service prescripteur)<select name="referentId"${ro}>${opts(agentsOf('Prescripteur'),d.referentId,'Non désigné')}</select></label>`;
+  const lotCards=L.map((l,i)=>{const op=cur.ol===i;const u=unites(d)[i];const ai=avInfo(d,u);
+    const sum=[k.titulaire?'':l.titulaire,l.montantHT!=null&&l.montantHT!==''?eur(ai.actuel)+' HT':''].filter(Boolean).join(' · ');
+    return`<div class="lot${op?' on':''}"><div class="loth"><button type="button" class="lotb" data-lo="${i}" aria-expanded="${op}"><b>${esc(lotLab(l))}</b><span>${esc(sum||'À compléter')}</span></button>${S.admin?`<button type="button" class="ico" data-lodel="${i}" aria-label="Retirer le lot">✕</button>`:''}</div>
+     ${op?`<div class="fgrid lotf"><label>N° du lot<input data-li="${i}" data-lf="numero" value="${esc(l.numero)}"${ro}></label>${lf(i,'intitule','Intitulé du lot','text','two')}
+       ${k.titulaire?'':tit(n=>l[n],n=>`data-li="${i}" data-lf="${n}"`)}${lf(i,'montantHT','Montant HT sur toute la durée (€)','number')}
+       ${k.dates?'':dates(n=>l[n],n=>`data-li="${i}" data-lf="${n}"`)}${k.reco?'':reco(n=>l[n],n=>`data-li="${i}" data-lf="${n}"`)}</div>`:''}</div>`}).join('');
+  const lotsBox=`<h3>Lots</h3>${lots?`<div class="lab"><span>Informations communes à tous les lots</span><div class="tools">${[['titulaire','Titulaire'],['dates','Dates'],['reco','Reconductions']].map(([x,l])=>`<label class="chk"><input type="checkbox" data-cm="${x}"${k[x]?' checked':''}${ro}>${l}</label>`).join('')}</div></div><div class="lots">${lotCards}</div>`:'<p class="note">Marché non alloti. Ajoutez des lots si chaque lot a son titulaire ou son montant.</p>'}
+    ${S.admin?'<button type="button" class="sm" id="lot-add">Ajouter un lot</button>':''}`;
+  const common=`<div class="fgrid">${!lots||k.titulaire?tit(G,M):''}${lots?'':f('montantHT','Montant HT sur toute la durée (€)','number')}${!lots||k.dates?dates(G,M):''}${!lots||k.reco?reco(G,M):''}</div>`;
+  const i=c?infoC(c):null;
+  $('#cf').innerHTML=`<div id="cf-al"></div>${head}${who}</div><datalist id="tits">${[...new Set(S.C.flatMap(x=>unites(x).map(u=>u.titulaire)).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+    ${lotsBox}${lots?`<h3>${k.titulaire||k.dates||k.reco?'Communes à tous les lots':'Durée'}</h3>`:''}${common}
+    ${cur.notif?'':`<label class="full">Notes<textarea name="notes" rows="2"${ro}>${esc(d.notes)}</textarea></label>`}
+    ${c?'<div id="cf-av"></div>':''}
+    ${i?`<div class="calc">Terme définitif : <b>${fd(i.finMax)}</b>${i.dec?` · décision de reconduction avant le <b>${fd(i.dec)}</b>`:''} · situation : <span class="${i.cl}">${esc(i.st)}</span>${i.lie?' · renouvellement : '+esc(i.lie.objet):''}</div>`:''}`;
+  if(c)renderAv();else renderAvAlert();
 }
-function readContrat(){const o={...cur.d};for(const el of document.querySelectorAll('#dlg-body [name]')){if(el.type==='checkbox'){o[el.name]=el.checked;continue}const v=el.value;o[el.name]=['montantHT','reconductionsRestantes','dureeReconductionMois','preavisMois'].includes(el.name)?(v===''?null:+v):v.trim()}return o}
+function renderAvAlert(){const el=$('#cf-al');if(!el)return;const A=avAlerts(cur.d);el.innerHTML=A.map(x=>`<div class="warn">${avMsg(cur.d,x)}</div>`).join('')}
+function renderAv(){
+  const d=cur.d,ro=!S.admin?' disabled':'',lots=d.lots.length>0;const U=unites(d);
+  const rows=[];for(const u of U){const ai=avInfo(d,u);for(const{a,imp}of ai.R)rows.push({a,imp,u})}
+  rows.sort((x,y)=>(+x.a.numero||0)-(+y.a.numero||0));
+  const idx=a=>d.avenants.indexOf(a);
+  $('#cf-av').innerHTML=`<h3>Avenants</h3>${rows.length?`<div class="scroll"><table class="tt av"><thead><tr><th>N°</th><th>Date</th>${lots?'<th>Lot</th>':''}<th>Objet</th><th>Impact financier</th><th>Nouveau montant HT</th><th>Impact</th><th></th></tr></thead><tbody>${rows.map(({a,imp})=>{const j=idx(a);return`<tr>
+    <td><input class="dur" data-av="${j}" data-ak="numero" value="${esc(a.numero)}"${ro} aria-label="N°"></td>
+    <td><input type="date" data-av="${j}" data-ak="date" value="${esc(a.date)}"${ro} aria-label="Date"></td>
+    ${lots?`<td><select data-av="${j}" data-ak="lotId"${ro} aria-label="Lot">${opts(d.lots.map(l=>[l.id,'Lot '+(l.numero||'?')]),a.lotId)}</select></td>`:''}
+    <td><input data-av="${j}" data-ak="objet" value="${esc(a.objet)}" placeholder="Objet succinct"${ro} aria-label="Objet" style="min-width:220px"></td>
+    <td style="text-align:center"><input type="checkbox" data-av="${j}" data-ak="financier"${a.financier?' checked':''}${ro} aria-label="Impact financier"></td>
+    <td>${a.financier?`<input type="number" min="0" step="any" data-av="${j}" data-ak="nouveauMontant" value="${esc(a.nouveauMontant)}"${ro} aria-label="Nouveau montant" style="width:140px">`:'<span class="t-grey">–</span>'}</td>
+    <td style="white-space:nowrap">${imp!=null?`<b class="${imp>0?'t-red':'t-green'}">${imp>0?'+':''}${eur(imp)}</b>`:'<span class="t-grey">–</span>'}</td>
+    <td>${S.admin?`<button type="button" class="ico" data-avdel="${j}" aria-label="Supprimer l’avenant">✕</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="note">Aucun avenant.</p>'}
+    <p class="note">${U.map(u=>{const ai=avInfo(d,u);return`${u.label?esc(u.label)+' : ':''}montant initial ${eur(ai.init)} · montant actuel <b>${eur(ai.actuel)}</b> HT${ai.pct?` (<span class="${ai.pct>=LIM(d).alerte?'t-red':''}">${pct(ai.pct)}</span>)`:''}`}).join('<br>')}</p>
+    ${S.admin?'<button type="button" class="sm" id="av-add">Ajouter un avenant</button>':''}`;
+  renderAvAlert();
+}
+function readCF(){const d=cur.d;
+  for(const el of document.querySelectorAll('#cf [name]')){if(el.type==='checkbox'){d[el.name]=el.checked;continue}const v=el.value;d[el.name]=NUMF.includes(el.name)?(v===''?null:+v):v.trim()}
+  for(const el of document.querySelectorAll('#cf [data-lf]')){const l=d.lots[+el.dataset.li];const n=el.dataset.lf;if(!l)continue;if(el.type==='checkbox'){l[n]=el.checked;continue}const v=el.value;l[n]=NUMF.includes(n)?(v===''?null:+v):v.trim()}
+  for(const el of document.querySelectorAll('#cf [data-av]')){const a=d.avenants[+el.dataset.av];const n=el.dataset.ak;if(!a)continue;if(el.type==='checkbox'){a[n]=el.checked;continue}const v=el.value;a[n]=NUMF.includes(n)?(v===''?null:+v):v.trim()}
+  return d}
+/* champs du contrat déduits des lots (pour l'affichage, le Gantt et les alertes) */
+function finalCF(){const d=readCF();const o=JSON.parse(JSON.stringify(d));
+  if(!o.lots.length){delete o.communs;return o}
+  const k=o.communs;o.montantHT=o.lots.reduce((s,l)=>s+(+l.montantHT||0),0);
+  if(!k.titulaire){const T=[...new Set(o.lots.map(l=>l.titulaire).filter(Boolean))];o.titulaire=T.join(' / ');o.pme=null;o.localisation=''}
+  else for(const l of o.lots){delete l.titulaire;delete l.pme;delete l.localisation}
+  if(!k.dates){const D=o.lots.map(l=>l.dateDebut).filter(Boolean).sort(),F=o.lots.map(l=>l.dateFin).filter(Boolean).sort();o.dateDebut=D[0]||'';o.dateFin=F[F.length-1]||''}
+  else for(const l of o.lots){delete l.dateDebut;delete l.dateFin}
+  if(!k.reco){const best=[...o.lots].sort((a,b)=>(+b.reconductionsRestantes||0)-(+a.reconductionsRestantes||0))[0];for(const n of['reconductionsRestantes','dureeReconductionMois','preavisMois'])o[n]=best?.[n]??o[n]}
+  else for(const l of o.lots)for(const n of['reconductionsRestantes','dureeReconductionMois','preavisMois'])delete l[n];
+  return o}
+$('#frm').addEventListener('change',e=>{if(cur?.kind!=='c')return;const el=e.target;
+  if(el.dataset.cm){readCF();cur.d.communs[el.dataset.cm]=el.checked;
+    if(el.dataset.cm==='titulaire'&&!el.checked)for(const l of cur.d.lots)if(!l.titulaire){l.titulaire=cur.d.titulaire||'';l.pme=cur.d.pme;l.localisation=cur.d.localisation}
+    if(el.dataset.cm==='dates'&&!el.checked)for(const l of cur.d.lots){l.dateDebut=l.dateDebut||cur.d.dateDebut||'';l.dateFin=l.dateFin||cur.d.dateFin||''}
+    if(el.dataset.cm==='reco'&&!el.checked)for(const l of cur.d.lots)for(const n of['reconductionsRestantes','dureeReconductionMois','preavisMois'])l[n]=l[n]??cur.d[n];
+    renderCF();return}
+  if(el.dataset.av!=null){readCF();renderAv();return}
+  if(el.dataset.lf==='montantHT'||el.dataset.lf==='titulaire'||el.dataset.lf==='numero'||el.dataset.lf==='intitule'){readCF();const i=+el.dataset.li;const b=document.querySelector(`[data-lo="${i}"] span`);const l=cur.d.lots[i];
+    const bb=document.querySelector(`[data-lo="${i}"] b`);if(bb)bb.textContent=lotLab(l);
+    if(b)b.textContent=[cur.d.communs.titulaire?'':l.titulaire,l.montantHT!=null&&l.montantHT!==''?eur(avInfo(cur.d,unites(cur.d)[i]).actuel)+' HT':''].filter(Boolean).join(' · ')||'À compléter';if($('#cf-av'))renderAv()}
+});
+$('#frm').addEventListener('click',e=>{if(cur?.kind!=='c')return;const t=e.target.closest('button');if(!t)return;const d=cur.d;
+  if(t.dataset.lo!=null){readCF();const i=+t.dataset.lo;cur.ol=cur.ol===i?null:i;renderCF();return}
+  if(t.id==='lot-add'){readCF();const n=d.lots.length;const l={id:'l'+rid(),numero:String(n+1),intitule:'',montantHT:null};
+    if(!n){l.montantHT=d.montantHT??null;if(!d.communs.titulaire){l.titulaire=d.titulaire||'';l.pme=d.pme;l.localisation=d.localisation||''}for(const a of d.avenants)a.lotId=l.id}
+    if(!d.communs.dates){l.dateDebut=d.dateDebut||'';l.dateFin=d.dateFin||''}
+    d.lots.push(l);cur.ol=n;renderCF();return}
+  if(t.dataset.lodel!=null){readCF();const i=+t.dataset.lodel;const l=d.lots[i];if(d.avenants.some(a=>a.lotId===l.id))return toast('Ce lot a des avenants : supprimez-les d’abord.');
+    if(!t.dataset.c){t.dataset.c=1;t.textContent='Confirmer';return}d.lots.splice(i,1);
+    if(!d.lots.length){for(const a of d.avenants)a.lotId='';if(!d.communs.titulaire){d.titulaire=l.titulaire||'';d.pme=l.pme;d.localisation=l.localisation||''}d.montantHT=l.montantHT??null}
+    cur.ol=null;renderCF();return}
+  if(t.id==='av-add'){readCF();const n=Math.max(0,...d.avenants.map(a=>+a.numero||0))+1;d.avenants.push({id:'v'+rid(),numero:String(n),date:iso(TODAY),lotId:d.lots[0]?.id||'',objet:'',financier:false,nouveauMontant:null});renderAv();return}
+  if(t.dataset.avdel!=null){readCF();if(!t.dataset.c){t.dataset.c=1;t.textContent='Confirmer';return}d.avenants.splice(+t.dataset.avdel,1);renderAv();return}
+  if(t.id==='c-com'){const id=cur.id;readCF();openJournal(id);return}
+  if(t.id==='at-back'&&cur.notif){const id=cur.notif;close();openMarche(id)}
+});
+async function saveContrat(){
+  const o=finalCF();if(!o.objet)return toast('L’objet est obligatoire.');
+  for(const l of o.lots)if(!String(l.numero||'').trim())return toast('Chaque lot doit avoir un numéro.');
+  if(cur.notif){const tits=unites(o).map(u=>u.titulaire);if(tits.some(t=>!String(t||'').trim()))return toast(o.lots.length?'Indiquez le titulaire de chaque lot.':'Le nom du titulaire est obligatoire.');
+    if(!o.dateDebut||!o.dateFin)return toast('Renseignez les dates de notification et de fin.');}
+  if(o.dateDebut&&o.dateFin&&o.dateFin<o.dateDebut)return toast('La date de fin doit suivre la date de notification.');
+  const{id,...b}=o;const cid=cur.id||'c'+rid();const mid=cur.notif;
+  if(!await put('contrats/'+cid,b))return;
+  if(mid){const m=S.M.find(x=>x.id===mid);if(m){const{id:_,...mb}=m;await put('marches/'+m.id,{...mb,contratAttribueId:cid})}toast('Marché notifié : contrat créé dans Contrats en cours.')}
+  else toast('Contrat enregistré.');
+  close();
+}
 
-/* Attribution : marché → contrat en cours */
-function openAttrib(m){
-  cur={kind:'attr',id:m.id,m};
-  const s=SCHED.get(m.id);const notif=s?.T?.find(t=>/notification/i.test(t.nom));
-  openDlg('Attribuer : '+m.objet,`<p class="note">Le contrat sera créé dans l’onglet Contrats en cours avec l’objet, le service, la nature, la procédure et le type de besoin du marché. Vous pourrez le compléter ensuite (n° de marché, reconductions…).</p>
-   <div class="fgrid"><label class="two">Nom du titulaire<input name="titulaire" autocomplete="off" list="tits"><datalist id="tits">${[...new Set(S.C.map(c=>c.titulaire).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join('')}</datalist></label>
-   <label>Montant (€ HT)<input name="montantHT" type="number" min="0" step="any" value="${esc(m.montant??'')}"></label>
-   <label>Localisation du titulaire<select name="localisation">${opts(LOCS,'','Non renseignée')}</select></label>
-   <div class="lab"><span>Taille de l’entreprise</span><label class="chk"><input type="checkbox" name="pme">Le titulaire est une PME</label></div>
-   <label>Date de démarrage<input name="dateDebut" type="date" value="${esc(iso(notif?.fin)||'')}"></label>
-   <label>Date de fin<input name="dateFin" type="date"></label></div>`,{ok:'Créer le contrat',extra:'<button type="button" id="at-back">Retour au marché</button>'});
+/* Notification : marché → contrat en cours (pré-rempli depuis l'attribution) */
+function openNotif(m){
+  const s=SCHED.get(m.id);const nt=s?.T?.find(t=>/notification/i.test(t.nom));const tpl=tplOf(m.modele);
+  const pre={numero:'',objet:m.objet,service:m.service||'',nature:m.nature||'Services',type:m.besoin||'Récurrent',procedure:tpl?.nom||m.procedure||'',modele:m.modele||'',
+    titulaire:'',localisation:'',pme:false,montantHT:m.montant??null,dateDebut:iso(nt?.fin)||'',dateFin:'',reconductionsRestantes:0,dureeReconductionMois:12,preavisMois:3,marcheId:m.id,notes:'',
+    gestionnaireId:m.params?.gm||'',referentId:m.params?.ref||'',lots:[],avenants:[],communs:{dates:true,reco:true,titulaire:false}};
+  const A=(m.attribution?.attributaires||[]).filter(a=>a.nom);
+  const nums=a=>String(a.lots||'').split(/\s*(?:,|;|\/|\bet\b)\s*/i).map(x=>x.trim().replace(/^lots?\s*(n°\s*)?/i,'')).filter(Boolean);
+  if(A.some(a=>nums(a).length)){for(const a of A)for(const n of nums(a))pre.lots.push({id:'l'+rid(),numero:n,intitule:'',titulaire:a.nom,montantHT:nums(a).length===1&&a.montant!=null&&a.montant!==''?+a.montant:null});
+    pre.lots.sort((x,y)=>String(x.numero).localeCompare(String(y.numero),'fr',{numeric:true}));pre.montantHT=null}
+  else if(A.length===1){pre.titulaire=A[0].nom;if(A[0].montant!=null&&A[0].montant!=='')pre.montantHT=+A[0].montant}
+  openContrat(null,pre,m.id);
 }
-$('#frm').addEventListener('click',e=>{if(e.target.id==='at-back'&&cur?.kind==='attr'){const id=cur.id;close();openMarche(id)}});
-async function saveAttrib(){
-  const m=cur.m;const v=k=>($('#dlg-body [name="'+k+'"]')?.value||'').trim();
-  const tit=v('titulaire'),mt=v('montantHT'),deb=v('dateDebut'),fin=v('dateFin');
-  if(!tit)return toast('Le nom du titulaire est obligatoire.');
-  if(!deb||!fin)return toast('Renseignez les dates de démarrage et de fin.');
-  if(fin<deb)return toast('La date de fin doit suivre la date de démarrage.');
-  const tpl=tplOf(m.modele);const id='c'+rid();
-  const c={numero:'',objet:m.objet,service:m.service||'',nature:m.nature||'Services',type:m.besoin||'Récurrent',procedure:tpl?.nom||m.procedure||'',modele:m.modele||'',
-    titulaire:tit,localisation:v('localisation'),pme:!!$('#dlg-body [name="pme"]')?.checked,montantHT:mt===''?null:+mt,dateDebut:deb,dateFin:fin,reconductionsRestantes:0,dureeReconductionMois:12,preavisMois:3,marcheId:m.id,notes:''};
-  if(!await put('contrats/'+id,c))return;
-  const{id:_,...mb}=m;await put('marches/'+m.id,{...mb,contratAttribueId:id});
-  toast('Contrat créé dans Contrats en cours.');close();
+
+/* Journal du contrat : retours d'expérience, ouverts aux agents */
+const SENS=[['positif','Ça se passe bien'],['negatif','Point de vigilance'],['info','Information']];
+const comsOf=id=>S.K.filter(k=>k.contratId===id).sort((a,b)=>a.date<b.date?1:-1);
+const comHtml=(L,del)=>L.length?`<ul class="coms">${L.map(k=>`<li class="cm-${esc(k.sens||'info')}"><div><span class="tag">${esc((SENS.find(s=>s[0]===k.sens)||SENS[2])[1])}</span><b>${esc(k.auteurNom||'')}</b><time>${k.date?new Date(k.date).toLocaleDateString('fr-FR'):''}</time>${del&&(S.admin||k.auteur===S.me)?`<button type="button" class="ico" data-kdel="${esc(k.id)}" aria-label="Supprimer le commentaire">✕</button>`:''}</div><p>${esc(k.texte)}</p></li>`).join('')}</ul>`:'<p class="note">Aucun commentaire pour le moment.</p>';
+function openJournal(id){const c=S.C.find(x=>x.id===id);if(!c)return;
+  cur={kind:'k',id,sens:'positif'};
+  openDlg('Journal : '+c.objet,'<div id="kj"></div>',{ok:'Ajouter le commentaire',extra:'<button type="button" id="k-back">Retour au contrat</button>'});$('#ok').hidden=false;renderJournal();
+}
+function renderJournal(){const c=S.C.find(x=>x.id===cur.id);if(!c)return;const txt=$('#kj [name=texte]')?.value||'';
+  $('#kj').innerHTML=`<p class="note">Notez au fil du contrat ce qui se passe bien ou non : ces retours seront repris lors du renouvellement du marché.</p>
+   <div class="seg" role="group" aria-label="Nature du commentaire">${SENS.map(([v,l])=>`<button type="button" data-sens="${v}" aria-pressed="${cur.sens===v}">${l}</button>`).join('')}</div>
+   <label class="full" style="margin-top:10px">Commentaire<textarea name="texte" rows="3" placeholder="Par exemple : délais d’intervention respectés, factures à reprendre…">${esc(txt)}</textarea></label>
+   <h3>Historique</h3>${comHtml(comsOf(c.id),true)}`;
+}
+$('#frm').addEventListener('click',async e=>{if(cur?.kind!=='k')return;const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.sens){cur.sens=t.dataset.sens;document.querySelectorAll('#kj [data-sens]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sens===cur.sens));return}
+  if(t.id==='k-back'){const id=cur.id;close();openContrat(id);return}
+  if(t.dataset.kdel){if(!t.dataset.c){t.dataset.c=1;t.textContent='Confirmer';return}try{await S.db.doc('commentaires/'+t.dataset.kdel).delete();toast('Commentaire supprimé.')}catch{toast('Suppression refusée.')}}
+});
+async function saveJournal(){const c=S.C.find(x=>x.id===cur.id);const v=($('#kj [name=texte]')?.value||'').trim();if(!v)return toast('Écrivez votre commentaire.');
+  const me=S.U.find(u=>u.id===S.me)||S.profil||{};const a=agent(monAgent());
+  const body={contratId:c.id,service:c.service||'',auteur:S.me,auteurNom:a?.nom||me.nom||me.email||'',sens:cur.sens,texte:v,date:new Date().toISOString()};
+  if(await put('commentaires/k'+rid(),body)){toast('Commentaire ajouté.');$('#kj [name=texte]').value='';setTimeout(()=>{if(cur?.kind==='k')renderJournal()},300)}
+}
+
+/* Attribution : courriers aux attributaires pressentis */
+const PIECES0=[{id:'urssaf',nom:'Attestation de vigilance URSSAF de moins de 6 mois'},{id:'fiscal',nom:'Attestation de régularité fiscale'},{id:'kbis',nom:'Extrait Kbis (ou équivalent) de moins de 3 mois'},
+  {id:'rcpro',nom:'Attestation d’assurance responsabilité civile professionnelle en cours de validité'},{id:'decennale',nom:'Attestation d’assurance décennale (travaux)'},{id:'etrangers',nom:'Liste nominative des salariés étrangers soumis à autorisation de travail (article D. 8254-2 du code du travail)'},
+  {id:'cp',nom:'Attestation de la caisse des congés payés (BTP)'},{id:'ae',nom:'Acte d’engagement signé'},{id:'pouvoir',nom:'Pouvoir du signataire'},{id:'rib',nom:'Relevé d’identité bancaire'}];
+const P0={pieces:PIECES0,delai:10,entete:'Communauté de communes du Pays de Mormal\nService des marchés publics',signataire:'Le Président',lieu:''};
+const PC=()=>({...P0,...(S.P||{})});
+function openAttribution(m){
+  const a=m.attribution?JSON.parse(JSON.stringify(m.attribution)):{date:iso(TODAY),delai:PC().delai,attributaires:[]};
+  if(!a.attributaires.length)a.attributaires.push({id:'t'+rid(),nom:'',adresse:'',lots:'',montant:null,pieces:[]});
+  cur={kind:'att',id:m.id,d:a};
+  openDlg('Attribution : '+m.objet,'<div id="att"></div>',{ok:'Enregistrer',extra:'<button type="button" id="att-all">Télécharger tous les courriers</button><button type="button" id="at-back2">Retour au marché</button>'});renderAttribution();
+}
+function renderAttribution(){const d=cur.d;const P=PC().pieces;
+  $('#att').innerHTML=`<p class="note">Un courrier par attributaire pressenti. Cochez les pièces administratives manquantes : le courrier les lui demande dans le délai indiqué (articles R. 2144-1 à R. 2144-7 du code de la commande publique). Les attributaires et leurs lots seront repris à la notification.</p>
+   <div class="fgrid"><label>Date du courrier<input type="date" name="date" value="${esc(d.date)}"></label><label>Délai de production (jours)<input type="number" min="1" name="delai" value="${esc(d.delai)}"></label><label>Référence de la consultation<input name="reference" value="${esc(d.reference||'')}" placeholder="Facultatif"></label></div>
+   ${d.attributaires.map((a,i)=>`<div class="attc"><div class="fgrid"><label class="two">Attributaire pressenti<input data-ai="${i}" data-af="nom" value="${esc(a.nom)}" list="tits2" autocomplete="off"></label><label>Lot(s) concerné(s)<input data-ai="${i}" data-af="lots" value="${esc(a.lots)}" placeholder="Ex. 1, 3 (vide si non alloti)"></label>
+     <label class="two">Adresse<textarea data-ai="${i}" data-af="adresse" rows="2">${esc(a.adresse)}</textarea></label><label>Montant de l’offre HT (€)<input type="number" min="0" step="any" data-ai="${i}" data-af="montant" value="${esc(a.montant)}"></label></div>
+     <div class="lab"><span>Pièces manquantes à demander</span><div class="pcs">${P.map(p=>`<label class="chk"><input type="checkbox" data-ai="${i}" data-pc="${esc(p.id)}"${(a.pieces||[]).includes(p.id)?' checked':''}>${esc(p.nom)}</label>`).join('')}</div></div>
+     <div class="tools"><button type="button" class="pri sm" data-gen="${i}">Télécharger le courrier (Word)</button>${d.attributaires.length>1?`<button type="button" class="sm" data-attdel="${i}">Retirer</button>`:''}</div></div>`).join('')}
+   <datalist id="tits2">${[...new Set(S.C.flatMap(x=>unites(x).map(u=>u.titulaire)).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+   <button type="button" class="sm" id="att-add">Ajouter un attributaire</button>`;
+}
+function readAttribution(){const d=cur.d;for(const el of document.querySelectorAll('#att .fgrid > label > [name]'))d[el.name]=el.name==='delai'?(+el.value||PC().delai):el.value.trim();
+  for(const el of document.querySelectorAll('#att [data-af]')){const a=d.attributaires[+el.dataset.ai];const v=el.value;a[el.dataset.af]=el.dataset.af==='montant'?(v===''?null:+v):v.trim()}
+  for(const a of d.attributaires)a.pieces=[];for(const el of document.querySelectorAll('#att [data-pc]:checked'))d.attributaires[+el.dataset.ai].pieces.push(el.dataset.pc);return d}
+async function saveAttribution(quiet){const d=readAttribution();const m=S.M.find(x=>x.id===cur.id);if(!m)return false;const{id,...mb}=m;
+  const ok=await put('marches/'+m.id,{...mb,attribution:JSON.parse(JSON.stringify(d))});if(ok&&!quiet)toast('Attribution enregistrée.');return ok}
+$('#frm').addEventListener('click',async e=>{if(cur?.kind!=='att')return;const t=e.target.closest('button');if(!t)return;const d=cur.d;
+  if(t.id==='att-add'){readAttribution();d.attributaires.push({id:'t'+rid(),nom:'',adresse:'',lots:'',montant:null,pieces:[]});renderAttribution();return}
+  if(t.dataset.attdel!=null){readAttribution();d.attributaires.splice(+t.dataset.attdel,1);renderAttribution();return}
+  if(t.id==='at-back2'){const id=cur.id;close();openMarche(id);return}
+  if(t.dataset.gen!=null){readAttribution();const a=d.attributaires[+t.dataset.gen];if(!a.nom)return toast('Indiquez le nom de l’attributaire.');courrier(a);saveAttribution(true);return}
+  if(t.id==='att-all'){readAttribution();const L=d.attributaires.filter(a=>a.nom);if(!L.length)return toast('Indiquez au moins un attributaire.');L.forEach((a,i)=>setTimeout(()=>courrier(a),i*600));saveAttribution(true)}
+});
+const fdl=d=>d?d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
+function courrier(a){const m=S.M.find(x=>x.id===cur.id);const d=cur.d;const P=PC();const dt=pd(d.date)||TODAY;const lim=addD(dt,+d.delai||P.delai);
+  const pcs=(a.pieces||[]).map(id=>P.pieces.find(p=>p.id===id)?.nom).filter(Boolean);const lots=String(a.lots||'').trim();const lotTxt=lots?(/[,;/]| et /.test(lots)?' – lots n° ':' – lot n° ')+lots:'';
+  const X=XL.x;const run=(t,o={})=>`<w:r><w:rPr>${o.b?'<w:b/>':''}${o.sz?`<w:sz w:val="${o.sz}"/>`:''}</w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
+  const p=(t,o={})=>`<w:p><w:pPr>${o.right?'<w:jc w:val="right"/>':''}${o.just?'<w:jc w:val="both"/>':''}<w:spacing w:after="${o.after??120}"/>${o.ind?'<w:ind w:left="567" w:hanging="283"/>':''}</w:pPr>${(Array.isArray(t)?t:[[t,o]]).map(([x,y])=>run(x,y||{})).join('')}</w:p>`;
+  const lines=(s,o)=>String(s||'').split('\n').filter(x=>x.trim()).map((x,i)=>p(x,{...o,after:0,b:o.b&&i===0})).join('');
+  let body=lines(P.entete,{b:true})+p('',{after:240})+lines(a.nom+'\n'+(a.adresse||''),{right:true,b:true})+p('',{after:240})
+   +p((P.lieu?P.lieu+', le ':'Le ')+fdl(dt),{right:true,after:360})
+   +p([['Objet : ',{b:true}],[m.objet+lotTxt]])+(d.reference?p([['Référence : ',{b:true}],[d.reference]]):'')+p('',{after:120})
+   +p('Madame, Monsieur,',{after:200})
+   +p(`Dans le cadre de la consultation citée en objet, j’ai le plaisir de vous informer que votre offre${lots?(lotTxt.includes('lots')?' pour les lots n° ':' pour le lot n° ')+lots:''} est susceptible d’être retenue.`,{just:true});
+  if(pcs.length){body+=p(`Avant l’attribution définitive du marché, et conformément aux articles R. 2144-1 à R. 2144-7 du code de la commande publique, je vous remercie de bien vouloir me transmettre, dans un délai de ${+d.delai||P.delai} jours à compter de la date du présent courrier, soit au plus tard le ${fdl(lim)}, les pièces suivantes :`,{just:true})
+    +pcs.map(x=>p('–\u00a0'+x,{ind:true,after:60})).join('')+p('',{after:60})
+    +p('À défaut de production de ces pièces dans le délai imparti, votre candidature sera déclarée irrecevable et votre offre écartée, conformément à l’article R. 2144-7 du code de la commande publique.',{just:true})}
+  else body+=p('Votre dossier administratif étant complet, aucune pièce complémentaire ne vous est demandée. La notification du marché vous parviendra prochainement.',{just:true});
+  body+=p('Je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.',{just:true,after:600})+lines(P.signataire,{right:true});
+  const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const files=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ['word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['word/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="22"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>`],
+    ['word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1418" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`]];
+  const blob=new Blob([XL.zip(files)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  const fn=('Courrier attribution - '+a.nom+(lots?' - lot '+lots:'')).replace(/[\\/:*?"<>|]+/g,' ').slice(0,90)+'.docx';
+  const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=fn;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(l.href);l.remove()},1500);toast('Courrier téléchargé : '+fn);
 }
 
 /* Agent */
@@ -608,13 +803,14 @@ $('#frm').addEventListener('click',async e=>{
     if(t.id==='m-regen'){if(!t.dataset.c){t.dataset.c=1;t.textContent='Confirmer : remplacer les tâches';return}const tpl=tplOf(d.modele);if(!tpl)return toast('Processus type introuvable.');
       const p={...(d.params||{})};p.gm=p.gm||d.taches.find(x=>x.acteur==='Marchés'&&x.agentId)?.agentId||'';p.ref=p.ref||d.taches.find(x=>x.acteur==='Prescripteur'&&x.agentId)?.agentId||'';
       d.taches=withMeetings(generate(tpl,p));t.textContent='Tâches régénérées';delete t.dataset.c;renderMarche()}
-    if(t.id==='m-attr'){const m=S.M.find(x=>x.id===cur.id);if(!m)return;const ex=m.contratAttribueId&&S.C.find(c=>c.id===m.contratAttribueId);close();if(ex)openContrat(ex.id);else openAttrib(m);return}
+    if(t.id==='m-attr'){const m=S.M.find(x=>x.id===cur.id);if(!m)return;const ex=m.contratAttribueId&&S.C.find(c=>c.id===m.contratAttribueId);close();if(ex)openContrat(ex.id);else openNotif(m);return}
+    if(t.id==='m-att'){const m=S.M.find(x=>x.id===cur.id);if(!m)return;readMarcheHead();close();openAttribution(m);return}
     if(t.id==='m-del'){if(!t.dataset.c){t.dataset.c=1;t.textContent='Confirmer la suppression';return}try{await S.db.doc('marches/'+cur.id).delete();toast('Marché supprimé.');close()}catch{toast('Suppression refusée.')}}
   }
   if(cur.kind==='c'&&S.admin){
     if(t.id==='c-del'){if(!t.dataset.c){t.dataset.c=1;t.textContent='Confirmer la suppression';return}try{await S.db.doc('contrats/'+cur.id).delete();toast('Contrat supprimé.');close()}catch{toast('Suppression refusée.')}}
-    if(t.id==='c-reco'){const o=readContrat();const f=pd(o.dateFin);if(!f)return toast('Fin de période manquante.');o.dateFin=iso(addM(f,+o.dureeReconductionMois||12));o.reconductionsRestantes=Math.max(0,(+o.reconductionsRestantes||0)-1);const{id,...b}=o;if(await put('contrats/'+cur.id,b)){toast('Reconduction enregistrée.');close()}}
-    if(t.id==='c-noreco'){const o=readContrat();o.reconductionsRestantes=0;o.notes=((o.notes||'')+`\nNon reconduit (décision du ${fd(TODAY)}).`).trim();const{id,...b}=o;if(await put('contrats/'+cur.id,b)){toast('Non-reconduction enregistrée.');close()}}
+    if(t.id==='c-reco'){const o=finalCF();const f=pd(o.dateFin);if(!f)return toast('Fin de période manquante.');o.dateFin=iso(addM(f,+o.dureeReconductionMois||12));o.reconductionsRestantes=Math.max(0,(+o.reconductionsRestantes||0)-1);const{id,...b}=o;if(await put('contrats/'+cur.id,b)){toast('Reconduction enregistrée.');close()}}
+    if(t.id==='c-noreco'){const o=finalCF();o.reconductionsRestantes=0;o.notes=((o.notes||'')+`\nNon reconduit (décision du ${fd(TODAY)}).`).trim();const{id,...b}=o;if(await put('contrats/'+cur.id,b)){toast('Non-reconduction enregistrée.');close()}}
     if(t.id==='c-renew'){const c=S.C.find(x=>x.id===cur.id);close();renew(c)}
   }
   if(cur.kind==='a'){const d=cur.d;
@@ -624,16 +820,17 @@ $('#frm').addEventListener('click',async e=>{
   }
 });
 function renew(c){if(!c)return;const i=infoC(c);openNew({objet:'Renouvellement – '+c.objet,service:c.service,nature:c.nature,modele:c.modele||S.T[0]?.id,besoin:'Récurrent',contratId:c.id,ancreDate:i.finMax?iso(addD(i.finMax,-30)):''})}
-$('#frm').addEventListener('submit',async e=>{e.preventDefault();if(!cur||!S.admin)return;
+$('#frm').addEventListener('submit',async e=>{e.preventDefault();if(!cur||(!S.admin&&cur.kind!=='k'))return;
   if(cur.kind==='new'){readNew();const d=cur.d;if(!d.objet.trim())return toast('L’objet est obligatoire.');const tpl=tplOf(d.modele);if(!tpl)return toast('Choisissez une procédure.');const ao=tpl.ancre==='conseil';
     if(ao&&!d.echeanceId)return toast('Choisissez le conseil communautaire qui attribue.');if(!ao&&!pd(d.ancreDate))return toast('Indiquez la date de notification souhaitée.');
     const body={objet:d.objet.trim(),service:d.service.trim(),nature:d.nature,modele:d.modele,procedure:tpl.nom,besoin:d.besoin,contratId:d.contratId,
       echeanceId:ao?d.echeanceId:'',ancreDate:ao?'':d.ancreDate,params:{options:d.options,gm:d.gm,ref:d.ref},taches:newPlan(),notes:''};
     const id='m'+rid();if(await put('marches/'+id,body)){S.open.add(id);toast('Marché créé : ajustez ses tâches si besoin.');close();location.hash='#planification'}}
   else if(cur.kind==='m'){readMarcheHead();const{id,...b}=cur.d;if(b.montant!==''&&b.montant!=null)b.montant=+b.montant;if(await put('marches/'+cur.id,b)){toast('Marché enregistré.');close()}}
-  else if(cur.kind==='attr'){await saveAttrib()}
+  else if(cur.kind==='att'){if(await saveAttribution())close()}
+  else if(cur.kind==='k'){await saveJournal()}
   else if(cur.kind==='imp'){await saveImport()}
-  else if(cur.kind==='c'){const o=readContrat();if(!o.objet)return toast('L’objet est obligatoire.');const{id,...b}=o;if(await put('contrats/'+(cur.id||'c'+rid()),b)){toast('Contrat enregistré.');close()}}
+  else if(cur.kind==='c'){await saveContrat()}
   else if(cur.kind==='a'){readAgent();const d=cur.d;if(!d.nom)return toast('Le nom est obligatoire.');d.absences=(d.absences||[]).filter(x=>x.du&&x.au);const{id,...b}=d;if(await put('agents/'+(cur.id||'a'+rid()),b)){toast('Agent enregistré.');close()}}
 });
 
@@ -650,7 +847,7 @@ $('#add-m').onclick=()=>openNew();$('#add-c').onclick=()=>openContrat(null);
 /* copier pour Excel */
 const tsv=rows=>rows.map(r=>r.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
 async function copy(txt){try{await navigator.clipboard.writeText(txt);toast('Copié : collez dans Excel.')}catch{toast('Copie impossible dans ce navigateur.')}}
-$('#cp-c').onclick=()=>copy(tsv([["N°","Objet","Service","Type","Nature","Procédure","Titulaire","PME","Localisation du titulaire","Montant HT","Début","Fin période","Reconductions restantes","Terme définitif","Situation"],...cFiltered().map(([c,i])=>[c.numero,c.objet,c.service,c.type,c.nature,c.procedure,c.titulaire,c.pme?'Oui':(c.pme===false?'Non':''),c.localisation||'',c.montantHT,fd(i.deb),fd(i.fin),i.reco,fd(i.finMax),i.st])]));
+$('#cp-c').onclick=()=>copy(tsv([["N°","Objet","Service","Type","Nature","Procédure","Titulaire","PME","Localisation du titulaire","Lots","Montant HT actuel","Début","Fin période","Reconductions restantes","Terme définitif","Situation"],...cFiltered().map(([c,i])=>[c.numero,c.objet,c.service,c.type,c.nature,c.procedure,c.titulaire,c.pme?'Oui':(c.pme===false?'Non':''),c.localisation||'',aLots(c)?c.lots.length:'',montantActuel(c),fd(i.deb),fd(i.fin),i.reco,fd(i.finMax),i.st])]));
 $('#cp-p').onclick=()=>{const r=[["Marché","Service","Procédure","Tâche","Qui","Agent","Début prévu","Fin prévue","Début (réel ou recalé)","Fin (réelle ou recalée)","Retard (j)","Durée","Unité","Statut"]];for(const m of S.M){const s=SCHED.get(m.id);for(const t of s?.T||[])r.push([m.objet,m.service,tplOf(m.modele)?.nom||m.procedure,t.nom,t.acteur,nom(t.agentId),fd(t.debutPrevu),fd(t.finPrevu),fd(t.debut),fd(t.fin),t.retard||0,t.duree,t.unite,t.statut])}copy(tsv(r))};
 
 /* ---------- comptes et droits d'accès ---------- */
@@ -784,7 +981,7 @@ $('#tp-file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)impo
 /* ---------- premier lancement : procédures types et données d'exemple ---------- */
 async function loadSeed(withExample){
   const D=window.SEED;if(!D)return toast('Fichier seed-data.js introuvable.');
-  const cols=withExample?['modeles','config','agents','echeances','contrats','marches']:['modeles','config'];
+  const cols=withExample?['modeles','config','agents','echeances','contrats','marches','commentaires']:['modeles','config'];
   let n=0;for(const col of cols)for(const[id,doc]of Object.entries(D[col]||{})){
     if(col==='config'&&id==='services'&&!withExample&&S.SV.length)continue;
     if(await put(col+'/'+id,JSON.parse(JSON.stringify(doc))))n++;}
@@ -806,6 +1003,41 @@ async function syncDroits(){
   }finally{syncing=false}
 }
 
+/* ---------- notifications (cloche) ---------- */
+function notifs(){const me=monAgent();const out=[];
+  if(me)for(const c of S.C){if(c.gestionnaireId!==me&&c.referentId!==me)continue;const deb=pd(c.dateDebut);const i=infoC(c);if(!deb||(i.finMax&&i.finMax<TODAY))continue;
+    let a=new Date(TODAY.getFullYear(),deb.getMonth(),deb.getDate());if(a>TODAY)a=new Date(TODAY.getFullYear()-1,deb.getMonth(),deb.getDate());
+    const n=a.getFullYear()-deb.getFullYear();if(n<1||diff(TODAY,a)>30)continue;
+    out.push({id:`anniv-${c.id}-${a.getFullYear()}`,d:a,t:`${n} an${n>1?'s':''} de contrat : ${c.objet}`,o:'Prenez 10 minutes pour faire le point sur ce contrat, et organisez une réunion de suivi si nécessaire.',k:'c',ref:c.id,cl:'n-anniv'})}
+  for(const m of S.M){const s=SCHED.get(m.id);if(!s?.ok||infoM(m).done)continue;
+    s.T.forEach((t,j)=>{if(!lateT(t))return;if(!(me&&t.agentId===me)&&!(S.admin&&!t.agentId))return;
+      out.push({id:`retard-${m.id}-${t.id||j}`,d:t.fin,t:'Tâche en retard : '+t.nom,o:m.objet+' · prévue au plus tard le '+fd(t.fin)+(t.agentId?'':' · non affectée'),k:'m',ref:m.id,cl:'n-late'})})}
+  for(const c of S.C){if(!(S.admin||c.gestionnaireId===me))continue;for(const x of avAlerts(c))out.push({id:`av-${c.id}-${x.u.id}-${x.pct.toFixed(1)}`,d:null,t:'Avenants : '+pct(x.pct)+' sur '+c.objet,o:(x.u.label?x.u.label+' · ':'')+'limite de '+LIM(c).max+' % pour les '+LIM(c).txt,k:'c',ref:c.id,cl:'n-late'})}
+  return out.sort((a,b)=>(b.d||TODAY)-(a.d||TODAY));
+}
+function renderBell(){const b=$('#bell');if(!b)return;const L=notifs();const lu=S.lues||{};const n=L.filter(x=>!lu[x.id]).length;
+  b.hidden=!started;$('#bell-n').textContent=n>9?'9+':n;$('#bell-n').hidden=!n;b.setAttribute('aria-label',n?n+' notification'+(n>1?'s':'')+' non lue'+(n>1?'s':''):'Notifications');
+  const p=$('#npanel');if(p.hidden)return;
+  p.innerHTML=`<div class="nph"><b>Notifications</b>${n?'<button type="button" class="lnk" id="n-all">Tout marquer comme lu</button>':''}</div>${L.length?`<ul>${L.map(x=>`<li class="${lu[x.id]?'':'unread '}${x.cl}" data-nid="${esc(x.id)}" tabindex="0"><i></i><span><b>${esc(x.t)}</b><span class="sub">${esc(x.o)}</span>${x.d?`<time>${fd(x.d)}</time>`:''}</span></li>`).join('')}</ul>`:'<p class="note" style="padding:12px 16px">Aucune notification.</p>'}`;
+}
+async function markRead(ids){const L=notifs();const keep=new Set(L.map(x=>x.id));const lu={};for(const[k,v]of Object.entries(S.lues||{}))if(keep.has(k))lu[k]=v;for(const id of ids)lu[id]=iso(TODAY);S.lues=lu;renderBell();
+  try{await S.db.doc('notifs/'+S.me).set({lues:lu,updatedAt:new Date().toISOString()})}catch(e){console.warn('notifs',e?.code)}}
+$('#bell').addEventListener('click',e=>{e.stopPropagation();const p=$('#npanel');p.hidden=!p.hidden;$('#bell').setAttribute('aria-expanded',!p.hidden);renderBell()});
+$('#npanel').addEventListener('click',e=>{e.stopPropagation();if(e.target.id==='n-all'){markRead(notifs().map(x=>x.id));return}
+  const li=e.target.closest('[data-nid]');if(!li)return;const x=notifs().find(n=>n.id===li.dataset.nid);markRead([li.dataset.nid]);$('#npanel').hidden=true;if(!x)return;if(x.k==='c')openContrat(x.ref);else openMarche(x.ref)});
+$('#npanel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.nid)e.target.click()});
+document.addEventListener('click',()=>{const p=$('#npanel');if(!p.hidden){p.hidden=true;$('#bell').setAttribute('aria-expanded','false')}});
+
+/* ---------- paramètres : courriers d'attribution ---------- */
+function renderPieces(){if(document.activeElement?.closest('#s-pie'))return;const P=PC();
+  $('#pc-list').innerHTML=P.pieces.map((p,i)=>`<div class="filters" style="grid-template-columns:minmax(0,1fr) auto;margin:4px 0"><input data-pci="${i}" value="${esc(p.nom)}" aria-label="Pièce"><button type="button" class="sm" data-pcdel="${i}">Retirer</button></div>`).join('')||'<p class="note">Aucune pièce.</p>';
+  for(const n of['delai','entete','signataire','lieu']){const el=$('#pc-'+n);if(el)el.value=P[n]??''}}
+async function savePieces(patch){const P={...PC(),...patch};if(await put('config/pieces',{pieces:P.pieces,delai:+P.delai||10,entete:P.entete,signataire:P.signataire,lieu:P.lieu}))toast('Paramètres des courriers enregistrés.')}
+$('#pc-list').addEventListener('change',e=>{const i=e.target.dataset.pci;if(i==null)return;const v=e.target.value.trim();if(!v)return;const L=PC().pieces.map(p=>({...p}));L[+i].nom=v;savePieces({pieces:L})});
+$('#pc-list').addEventListener('click',e=>{const i=e.target.dataset.pcdel;if(i==null)return;savePieces({pieces:PC().pieces.filter((_,j)=>j!==+i)})});
+$('#pc-form').addEventListener('submit',e=>{e.preventDefault();const v=String(new FormData(e.target).get('nom')||'').trim();if(!v)return;e.target.reset();savePieces({pieces:[...PC().pieces,{id:'p'+rid(),nom:v}]})});
+for(const n of['delai','entete','signataire','lieu'])$('#pc-'+n).addEventListener('change',e=>savePieces({[n]:e.target.value}));
+
 /* ---------- connexion (Firebase Authentication) ---------- */
 const show=(id)=>{for(const k of ['login','noacc'])$('#'+k).hidden=k!==id;document.querySelector('main').hidden=!!id;$('#nav').hidden=!!id;$('#acct').hidden=id==='login'};
 function loginMsg(t,ok){const m=$('#lg-msg');m.textContent=t;m.className='note '+(ok?'t-green':'t-red')}
@@ -818,7 +1050,7 @@ $('#logout').onclick=()=>S.auth.signOut();
 $('#na-out').onclick=()=>S.auth.signOut();
 
 let unsubs=[],started=false;
-function stopAll(){unsubs.forEach(f=>{try{f()}catch{}});unsubs=[];started=false;S.loaded=new Set();S.M=[];S.C=[];S.A=[];S.E=[];S.T=[];S.U=[];S.profil=null;S.admin=null}
+function stopAll(){unsubs.forEach(f=>{try{f()}catch{}});unsubs=[];started=false;S.loaded=new Set();S.M=[];S.C=[];S.A=[];S.E=[];S.T=[];S.U=[];S.K=[];S.lues={};S.profil=null;S.admin=null}
 function start(p){
   started=true;S.admin=p.role==='editeur';show(null);route();
   const db=S.db;const timer=setTimeout(()=>$('#sync').textContent='Base injoignable pour l’instant : données peut-être incomplètes (hors ligne).',10000);
@@ -827,13 +1059,17 @@ function start(p){
   const sub=(q,col,map)=>unsubs.push(q.onSnapshot({includeMetadataChanges:true},s=>{map(s.docs.map(d=>({...d.data(),id:d.id})));if(!s.metadata.fromCache)done(col);render();scheduleSync()},err));
   sub(db.collection('agents'),'agents',a=>S.A=a);sub(db.collection('echeances'),'echeances',a=>S.E=a);sub(db.collection('modeles'),'modeles',a=>S.T=a);
   unsubs.push(db.doc('config/services').onSnapshot(s=>{S.SV=(s.exists&&Array.isArray(s.data().services))?s.data().services:[];render()},()=>{}));
+  unsubs.push(db.doc('config/pieces').onSnapshot(s=>{S.P=s.exists?s.data():null;render()},()=>{}));
+  unsubs.push(db.doc('notifs/'+S.me).onSnapshot(s=>{S.lues=(s.exists&&s.data().lues)||{};renderBell()},()=>{}));
   unsubs.push(db.doc('config/options').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().options))S.O=s.data().options;render()},()=>{}));
   if(S.admin){
     sub(db.collection('marches'),'marches',a=>S.M=a);sub(db.collection('contrats'),'contrats',a=>S.C=a);sub(db.collection('utilisateurs'),'utilisateurs',a=>S.U=a);
+    unsubs.push(db.collection('commentaires').onSnapshot(s=>{S.K=s.docs.map(d=>({...d.data(),id:d.id}));render();if(cur?.kind==='k')renderJournal()},()=>{}));
   }else{
     S.loaded.add('utilisateurs');
     sub(db.collection('marches').where('membres','array-contains',S.me),'marches',a=>{S.M=a;if(!a.length)setTimeout(()=>{if(!S.M.length&&$('#mytasks'))$('#mytasks').innerHTML='<p class="empty">Aucun marché ne vous est encore attribué. Le service des marchés doit lier votre compte à votre fiche agent.</p>'},0)});
-    if(p.service)sub(db.collection('contrats').where('service','==',p.service),'contrats',a=>S.C=a);else{S.C=[];S.loaded.add('contrats')}
+    if(p.service){sub(db.collection('contrats').where('service','==',p.service),'contrats',a=>S.C=a);
+      unsubs.push(db.collection('commentaires').where('service','==',p.service).onSnapshot(s=>{S.K=s.docs.map(d=>({...d.data(),id:d.id}));render();if(cur?.kind==='k')renderJournal()},()=>{}))}else{S.C=[];S.loaded.add('contrats')}
   }
 }
 
