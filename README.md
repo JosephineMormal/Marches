@@ -91,7 +91,7 @@ Pour publier une nouvelle version, remplacez les fichiers modifiés dans le dép
 
 ## Du marché au contrat
 
-- **Attribution** (boîte de dialogue d’un marché, onglet Planification) : saisissez le ou les attributaires pressentis, leurs lots et cochez les pièces manquantes. Chaque courrier se télécharge au format Word, prêt à envoyer. La liste des pièces, le délai, l’en-tête et le signataire se règlent dans Paramètres › Courriers.
+- **Attribution** (boîte de dialogue d’un marché, onglet Planification) : saisissez le ou les attributaires pressentis, leurs lots et cochez les pièces manquantes. Chaque courrier se télécharge au format Word, prêt à envoyer. La liste des pièces, le délai et le signataire se règlent dans Paramètres › Courriers. Vous pouvez aussi y télécharger le modèle Word, le mettre à votre charte (logo, police, pied de page) en gardant les champs entre accolades ({ATTRIBUTAIRE}, {SIRET}, {PIECES}…), puis le réimporter : tous les courriers suivront ce modèle.
 - **Notification** : crée le contrat dans Contrats en cours, avec un lot par attributaire si le marché est alloti. Cochez les informations communes à tous les lots (titulaire, dates, reconductions) ; cliquez sur un lot pour compléter le reste.
 - **Avenants** : dans la fiche d’un contrat. Une alerte rouge apparaît dès que les avenants cumulés atteignent 7,5 % du montant initial (fournitures et services) ou 12,5 % (travaux), soit avant les limites de 10 % et 15 % de l’article R. 2194-8 du code de la commande publique.
 - **Journal du contrat** : tout agent qui voit le contrat peut y noter ce qui se passe bien ou non. Ces retours s’affichent dans le marché de renouvellement.

@@ -196,6 +196,13 @@ table.av input{min-height:38px;padding:5px 8px}
 details.rex{border:1px solid var(--line);border-radius:14px;padding:8px 14px;margin:10px 0;background:var(--mist)}details.rex summary{cursor:pointer;font-weight:700;color:var(--petrole)}
 .attc{border:1px solid var(--line);border-left:5px solid var(--rose);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--card);display:grid;gap:10px}
 .pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 14px}.pcs .chk{font-size:14px;align-items:flex-start;min-height:0;padding:4px 0}.chk input{flex:none}
+
+.topacts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:var(--mist);border:1px solid var(--line)}
+.topacts .note{margin:0 4px 0 0;font-weight:700;color:var(--petrole)}
+button.stepb{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left;padding:8px 16px;border-radius:14px}
+button.stepb b{grid-row:span 2;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--star);color:var(--ink);font-size:14px}
+button.stepb small{font-weight:500;font-size:12.5px;opacity:.8}
+#frm>.acts{position:sticky;bottom:-20px;background:var(--bg);padding:12px 0 8px;border-top:1px solid var(--line);z-index:2}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -337,9 +344,14 @@ details.rex{border:1px solid var(--line);border-radius:14px;padding:8px 14px;mar
     <h3>Pièces administratives</h3>
     <div id="pc-list"></div>
     <form id="pc-form" class="filters" style="grid-template-columns:minmax(0,2fr) auto;margin-top:8px"><input name="nom" placeholder="Nouvelle pièce, par exemple Certificat de qualification" aria-label="Nouvelle pièce"><button class="pri" type="submit">Ajouter la pièce</button></form>
-    <h3 style="margin-top:22px">Mise en page du courrier</h3>
+    <h3 style="margin-top:22px">Modèle de courrier (Word)</h3>
+    <p class="note">Le courrier est produit à partir d’un modèle Word. Téléchargez-le, mettez-le à votre charte dans Word (logo, police, en-tête, pied de page, mise en forme), puis réimportez-le. Gardez les champs entre accolades, écrits tels quels : l’outil les remplace à chaque courrier.</p>
+    <p id="mc-etat" class="note"></p>
+    <div class="tools"><button type="button" class="sm" id="mc-dl">Télécharger le modèle</button><button type="button" class="sm pri" id="mc-imp">Importer mon modèle</button><button type="button" class="sm" id="mc-reset" hidden>Revenir au modèle par défaut</button><input type="file" id="mc-file" accept=".docx" hidden></div>
+    <details class="rex"><summary>Champs utilisables dans le modèle</summary><table class="tt" id="mc-champs"></table></details>
+    <h3 style="margin-top:22px">Valeurs reprises dans le courrier</h3>
     <div class="fgrid"><label>Délai de production par défaut (jours)<input id="pc-delai" type="number" min="1"></label><label>Lieu (« Fait à … »)<input id="pc-lieu" placeholder="Par exemple Le Quesnoy"></label>
-      <label class="two">En-tête (une ligne par ligne du courrier)<textarea id="pc-entete" rows="3"></textarea></label><label class="two">Signataire<textarea id="pc-signataire" rows="3"></textarea></label></div>
+      <label class="two">En-tête du modèle par défaut (une ligne par ligne)<textarea id="pc-entete" rows="3"></textarea></label><label class="two">Signataire<textarea id="pc-signataire" rows="3"></textarea></label></div>
   </section>
 </div></div>
 </main>

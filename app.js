@@ -149,7 +149,7 @@ function render(){
   if(v==='ensemble')renderEnsemble();
   if(v==='planification')renderPlan(true);
   if(v==='contrats')renderContrats(true);
-  if(v==='parametres'){renderParams();renderEquipe();renderPieces();}
+  if(v==='parametres'){renderParams();renderEquipe();renderPieces();renderModele();}
   renderBell();
 }
 
@@ -460,7 +460,8 @@ function readNew(){const d=cur.d;for(const el of document.querySelectorAll('#nw 
 function openMarche(id){
   const m=S.M.find(x=>x.id===id);if(!m)return;
   cur={kind:'m',id,d:JSON.parse(JSON.stringify(m))};
-  openDlg('Marché : '+m.objet,'<div id="me"></div>',{extra:S.admin?`${m.contratAttribueId&&S.C.some(c=>c.id===m.contratAttribueId)?'':`<button type="button" id="m-att">${m.attribution?.attributaires?.some(a=>a.nom)?'Attribution (courriers)':'Attribution'}</button>`}<button type="button" class="pri" id="m-attr">${m.contratAttribueId&&S.C.some(c=>c.id===m.contratAttribueId)?'Voir le contrat notifié':'Notification'}</button><button type="button" id="m-del">Supprimer le marché</button><button type="button" id="m-regen">Régénérer depuis le processus type</button>`:''});
+  const notifie=m.contratAttribueId&&S.C.some(c=>c.id===m.contratAttribueId);
+  openDlg('Marché : '+m.objet,(S.admin?`<div class="topacts"><span class="note">Étapes finales :</span>${notifie?'':`<button type="button" class="stepb" id="m-att"><b>1</b> Attribution<small>Courriers aux attributaires pressentis</small></button>`}<button type="button" class="stepb pri" id="m-attr">${notifie?'Voir le contrat notifié':'<b>2</b> Notification<small>Crée le contrat en cours</small>'}</button></div>`:'')+'<div id="me"></div>',{extra:S.admin?`<button type="button" id="m-del">Supprimer le marché</button><button type="button" id="m-regen">Régénérer depuis le processus type</button>`:''});
   renderMarche();showMeta(m);
 }
 function renderMarche(){
@@ -686,18 +687,26 @@ const PIECES0=[{id:'urssaf',nom:'Attestation de vigilance URSSAF de moins de 6 m
   {id:'cp',nom:'Attestation de la caisse des congés payés (BTP)'},{id:'ae',nom:'Acte d’engagement signé'},{id:'pouvoir',nom:'Pouvoir du signataire'},{id:'rib',nom:'Relevé d’identité bancaire'}];
 const P0={pieces:PIECES0,delai:10,entete:'Communauté de communes du Pays de Mormal\nService des marchés publics',signataire:'Le Président',lieu:''};
 const PC=()=>({...P0,...(S.P||{})});
+/* champs du modèle de courrier : {CHAMP} dans le document Word */
+const CHAMPS=[['ATTRIBUTAIRE','Nom de l’attributaire pressenti'],['SIRET','N° SIRET'],['ADRESSE','Adresse'],['CODE_POSTAL','Code postal'],['COMMUNE','Commune'],
+  ['OBJET','Objet du marché'],['LOTS','Lot(s) concerné(s), par exemple « lot n° 1 »'],['REFERENCE','Référence de la consultation'],['MONTANT','Montant de l’offre HT'],
+  ['DATE','Date du courrier'],['DELAI','Délai de production en jours'],['DATE_LIMITE','Date limite de production des pièces'],
+  ['PIECES','Pièces manquantes (seul sur sa ligne : une ligne par pièce, avec le style de cette ligne)'],['SIGNATAIRE','Signataire (Paramètres › Courriers)'],['LIEU','Lieu']];
+const fdl=d=>d?d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
+const newAtt=()=>({id:'t'+rid(),nom:'',siret:'',adresse:'',cp:'',commune:'',lots:'',montant:null,pieces:[]});
 function openAttribution(m){
   const a=m.attribution?JSON.parse(JSON.stringify(m.attribution)):{date:iso(TODAY),delai:PC().delai,attributaires:[]};
-  if(!a.attributaires.length)a.attributaires.push({id:'t'+rid(),nom:'',adresse:'',lots:'',montant:null,pieces:[]});
+  if(!a.attributaires.length)a.attributaires.push(newAtt());
   cur={kind:'att',id:m.id,d:a};
   openDlg('Attribution : '+m.objet,'<div id="att"></div>',{ok:'Enregistrer',extra:'<button type="button" id="att-all">Télécharger tous les courriers</button><button type="button" id="at-back2">Retour au marché</button>'});renderAttribution();
 }
 function renderAttribution(){const d=cur.d;const P=PC().pieces;
-  $('#att').innerHTML=`<p class="note">Un courrier par attributaire pressenti. Cochez les pièces administratives manquantes : le courrier les lui demande dans le délai indiqué (articles R. 2144-1 à R. 2144-7 du code de la commande publique). Les attributaires et leurs lots seront repris à la notification.</p>
+  const f=(i,k,l,cls='',ph='',t='text')=>`<label${cls?` class="${cls}"`:''}>${l}<input data-ai="${i}" data-af="${k}" type="${t}" value="${esc(d.attributaires[i][k])}"${ph?` placeholder="${esc(ph)}"`:''}${t==='number'?' min="0" step="any"':''}${k==='nom'?' list="tits2" autocomplete="off"':''}></label>`;
+  $('#att').innerHTML=`<p class="note">Un courrier par attributaire pressenti, établi à partir de votre modèle (Paramètres › Courriers). Cochez les pièces administratives manquantes : le courrier les demande dans le délai indiqué. Les attributaires et leurs lots seront repris à la notification.</p>
    <div class="fgrid"><label>Date du courrier<input type="date" name="date" value="${esc(d.date)}"></label><label>Délai de production (jours)<input type="number" min="1" name="delai" value="${esc(d.delai)}"></label><label>Référence de la consultation<input name="reference" value="${esc(d.reference||'')}" placeholder="Facultatif"></label></div>
-   ${d.attributaires.map((a,i)=>`<div class="attc"><div class="fgrid"><label class="two">Attributaire pressenti<input data-ai="${i}" data-af="nom" value="${esc(a.nom)}" list="tits2" autocomplete="off"></label><label>Lot(s) concerné(s)<input data-ai="${i}" data-af="lots" value="${esc(a.lots)}" placeholder="Ex. 1, 3 (vide si non alloti)"></label>
-     <label class="two">Adresse<textarea data-ai="${i}" data-af="adresse" rows="2">${esc(a.adresse)}</textarea></label><label>Montant de l’offre HT (€)<input type="number" min="0" step="any" data-ai="${i}" data-af="montant" value="${esc(a.montant)}"></label></div>
-     <div class="lab"><span>Pièces manquantes à demander</span><div class="pcs">${P.map(p=>`<label class="chk"><input type="checkbox" data-ai="${i}" data-pc="${esc(p.id)}"${(a.pieces||[]).includes(p.id)?' checked':''}>${esc(p.nom)}</label>`).join('')}</div></div>
+   ${d.attributaires.map((a,i)=>`<div class="attc"><div class="fgrid">${f(i,'nom','Nom de l’attributaire pressenti','two')}${f(i,'siret','N° SIRET','','14 chiffres')}
+     ${f(i,'adresse','Adresse','two','N° et rue')}${f(i,'cp','Code postal')}${f(i,'commune','Commune','two')}${f(i,'lots','Lot(s) concerné(s)','','Ex. 1, 3 (vide si non alloti)')}${f(i,'montant','Montant de l’offre HT (€)','','','number')}</div>
+     <div class="lab"><span>Pièces manquantes à demander</span><div class="pcs">${P.map(p=>`<label class="chk"><input type="checkbox" data-ai="${i}" data-pc="${esc(p.id)}"${(a.pieces||[]).includes(p.id)?' checked':''}>${esc(p.nom)}</label>`).join('')||'<span class="note">Aucune pièce paramétrée (Paramètres › Courriers).</span>'}</div></div>
      <div class="tools"><button type="button" class="pri sm" data-gen="${i}">Télécharger le courrier (Word)</button>${d.attributaires.length>1?`<button type="button" class="sm" data-attdel="${i}">Retirer</button>`:''}</div></div>`).join('')}
    <datalist id="tits2">${[...new Set(S.C.flatMap(x=>unites(x).map(u=>u.titulaire)).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
    <button type="button" class="sm" id="att-add">Ajouter un attributaire</button>`;
@@ -708,38 +717,85 @@ function readAttribution(){const d=cur.d;for(const el of document.querySelectorA
 async function saveAttribution(quiet){const d=readAttribution();const m=S.M.find(x=>x.id===cur.id);if(!m)return false;const{id,...mb}=m;
   const ok=await put('marches/'+m.id,{...mb,attribution:JSON.parse(JSON.stringify(d))});if(ok&&!quiet)toast('Attribution enregistrée.');return ok}
 $('#frm').addEventListener('click',async e=>{if(cur?.kind!=='att')return;const t=e.target.closest('button');if(!t)return;const d=cur.d;
-  if(t.id==='att-add'){readAttribution();d.attributaires.push({id:'t'+rid(),nom:'',adresse:'',lots:'',montant:null,pieces:[]});renderAttribution();return}
+  if(t.id==='att-add'){readAttribution();d.attributaires.push(newAtt());renderAttribution();return}
   if(t.dataset.attdel!=null){readAttribution();d.attributaires.splice(+t.dataset.attdel,1);renderAttribution();return}
   if(t.id==='at-back2'){const id=cur.id;close();openMarche(id);return}
-  if(t.dataset.gen!=null){readAttribution();const a=d.attributaires[+t.dataset.gen];if(!a.nom)return toast('Indiquez le nom de l’attributaire.');courrier(a);saveAttribution(true);return}
-  if(t.id==='att-all'){readAttribution();const L=d.attributaires.filter(a=>a.nom);if(!L.length)return toast('Indiquez au moins un attributaire.');L.forEach((a,i)=>setTimeout(()=>courrier(a),i*600));saveAttribution(true)}
+  if(t.dataset.gen!=null){readAttribution();const a=d.attributaires[+t.dataset.gen];if(!a.nom)return toast('Indiquez le nom de l’attributaire.');await courrier(a);saveAttribution(true);return}
+  if(t.id==='att-all'){readAttribution();const L=d.attributaires.filter(a=>a.nom);if(!L.length)return toast('Indiquez au moins un attributaire.');for(const a of L){await courrier(a);await new Promise(r=>setTimeout(r,600))}saveAttribution(true)}
 });
-const fdl=d=>d?d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
-function courrier(a){const m=S.M.find(x=>x.id===cur.id);const d=cur.d;const P=PC();const dt=pd(d.date)||TODAY;const lim=addD(dt,+d.delai||P.delai);
-  const pcs=(a.pieces||[]).map(id=>P.pieces.find(p=>p.id===id)?.nom).filter(Boolean);const lots=String(a.lots||'').trim();const lotTxt=lots?(/[,;/]| et /.test(lots)?' – lots n° ':' – lot n° ')+lots:'';
-  const X=XL.x;const run=(t,o={})=>`<w:r><w:rPr>${o.b?'<w:b/>':''}${o.sz?`<w:sz w:val="${o.sz}"/>`:''}</w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
+const dlBlob=(blob,fn)=>{const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=fn;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(l.href);l.remove()},1500)};
+const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+/* modèle par défaut : un document Word avec les champs {…} */
+function modeleDefaut(){const P=PC();const X=XL.x;
+  const run=(t,o={})=>`<w:r><w:rPr>${o.b?'<w:b/>':''}</w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
   const p=(t,o={})=>`<w:p><w:pPr>${o.right?'<w:jc w:val="right"/>':''}${o.just?'<w:jc w:val="both"/>':''}<w:spacing w:after="${o.after??120}"/>${o.ind?'<w:ind w:left="567" w:hanging="283"/>':''}</w:pPr>${(Array.isArray(t)?t:[[t,o]]).map(([x,y])=>run(x,y||{})).join('')}</w:p>`;
   const lines=(s,o)=>String(s||'').split('\n').filter(x=>x.trim()).map((x,i)=>p(x,{...o,after:0,b:o.b&&i===0})).join('');
-  let body=lines(P.entete,{b:true})+p('',{after:240})+lines(a.nom+'\n'+(a.adresse||''),{right:true,b:true})+p('',{after:240})
-   +p((P.lieu?P.lieu+', le ':'Le ')+fdl(dt),{right:true,after:360})
-   +p([['Objet : ',{b:true}],[m.objet+lotTxt]])+(d.reference?p([['Référence : ',{b:true}],[d.reference]]):'')+p('',{after:120})
+  const body=lines(P.entete,{b:true})+p('',{after:240})
+   +p('{ATTRIBUTAIRE}',{right:true,b:true,after:0})+p('SIRET : {SIRET}',{right:true,after:0})+p('{ADRESSE}',{right:true,after:0})+p('{CODE_POSTAL} {COMMUNE}',{right:true,after:240})
+   +p('{LIEU}, le {DATE}',{right:true,after:360})
+   +p([['Objet : ',{b:true}],['{OBJET} {LOTS}']])+p([['Référence : ',{b:true}],['{REFERENCE}']])+p('',{after:120})
    +p('Madame, Monsieur,',{after:200})
-   +p(`Dans le cadre de la consultation citée en objet, j’ai le plaisir de vous informer que votre offre${lots?(lotTxt.includes('lots')?' pour les lots n° ':' pour le lot n° ')+lots:''} est susceptible d’être retenue.`,{just:true});
-  if(pcs.length){body+=p(`Avant l’attribution définitive du marché, et conformément aux articles R. 2144-1 à R. 2144-7 du code de la commande publique, je vous remercie de bien vouloir me transmettre, dans un délai de ${+d.delai||P.delai} jours à compter de la date du présent courrier, soit au plus tard le ${fdl(lim)}, les pièces suivantes :`,{just:true})
-    +pcs.map(x=>p('–\u00a0'+x,{ind:true,after:60})).join('')+p('',{after:60})
-    +p('À défaut de production de ces pièces dans le délai imparti, votre candidature sera déclarée irrecevable et votre offre écartée, conformément à l’article R. 2144-7 du code de la commande publique.',{just:true})}
-  else body+=p('Votre dossier administratif étant complet, aucune pièce complémentaire ne vous est demandée. La notification du marché vous parviendra prochainement.',{just:true});
-  body+=p('Je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.',{just:true,after:600})+lines(P.signataire,{right:true});
+   +p('Dans le cadre de la consultation citée en objet, j’ai le plaisir de vous informer que votre offre {LOTS} est susceptible d’être retenue.',{just:true})
+   +p('Avant l’attribution définitive du marché, et conformément aux articles R. 2144-1 à R. 2144-7 du code de la commande publique, je vous remercie de bien vouloir me transmettre, dans un délai de {DELAI} jours à compter de la date du présent courrier, soit au plus tard le {DATE_LIMITE}, les pièces suivantes :',{just:true})
+   +p('{PIECES}',{ind:true,after:60})+p('',{after:60})
+   +p('À défaut de production de ces pièces dans le délai imparti, votre candidature sera déclarée irrecevable et votre offre écartée, conformément à l’article R. 2144-7 du code de la commande publique.',{just:true})
+   +p('Je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.',{just:true,after:600})+p('{SIGNATAIRE}',{right:true});
   const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
-  const files=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
+  return XL.zip([['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
     ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
     ['word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
     ['word/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="22"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>`],
-    ['word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1418" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`]];
-  const blob=new Blob([XL.zip(files)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
-  const fn=('Courrier attribution - '+a.nom+(lots?' - lot '+lots:'')).replace(/[\\/:*?"<>|]+/g,' ').slice(0,90)+'.docx';
-  const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=fn;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(l.href);l.remove()},1500);toast('Courrier téléchargé : '+fn);
+    ['word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1418" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`]],DOCX);
 }
+/* modèle importé (config/courrier, en base64) ou modèle par défaut */
+let MODELE=null;
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function modeleBytes(){if(MODELE?.data)return unb64(MODELE.data);return new Uint8Array(await modeleDefaut().arrayBuffer())}
+/* remplace les {CHAMPS} d'un document Word, même quand Word a coupé un champ en plusieurs morceaux */
+function remplir(xml,V,pieces){const doc=new DOMParser().parseFromString(xml,'application/xml');if(doc.querySelector('parsererror'))throw new Error('xml');
+  const WNS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  for(const p of [...doc.getElementsByTagNameNS(WNS,'p')]){const ts=[...p.getElementsByTagNameNS(WNS,'t')];if(!ts.length)continue;const full=ts.map(t=>t.textContent).join('');if(!full.includes('{'))continue;
+    if(full.trim()==='{PIECES}'){const L=pieces.length?pieces:['Aucune pièce complémentaire n’est demandée : votre dossier administratif est complet.'];
+      for(const x of L){const q=p.cloneNode(true);const qt=[...q.getElementsByTagNameNS(WNS,'t')];qt[0].textContent=x;qt.slice(1).forEach(t=>t.textContent='');p.parentNode.insertBefore(q,p)}p.parentNode.removeChild(p);continue}
+    const starts=[];let o=0;for(const t of ts){starts.push(o);o+=t.textContent.length}
+    const re=/\{([A-Z_]+)\}/g;const ms=[...full.matchAll(re)].filter(m=>m[1] in V).reverse();
+    for(const m of ms){const s=m.index,e=s+m[0].length;const val=m[1]==='PIECES'?pieces.join(', '):String(V[m[1]]??'');
+      let a=0;while(a<ts.length-1&&starts[a+1]<=s)a++;let b=a;while(b<ts.length-1&&starts[b+1]<e)b++;
+      const ta=ts[a].textContent,tb=ts[b].textContent;
+      if(a===b)ts[a].textContent=ta.slice(0,s-starts[a])+val+ta.slice(e-starts[a]);
+      else{ts[a].textContent=ta.slice(0,s-starts[a])+val;for(let k=a+1;k<b;k++)ts[k].textContent='';ts[b].textContent=tb.slice(e-starts[b])}
+      for(const t of ts)t.setAttribute('xml:space','preserve');}
+    const f0=ts.find(t=>t.textContent.trim());if(f0&&/^\s*,\s*le\s/.test(f0.textContent))f0.textContent=f0.textContent.replace(/^\s*,\s*le\s/,'Le ');}
+  return new XMLSerializer().serializeToString(doc)}
+async function courrier(a){const m=S.M.find(x=>x.id===cur.id);const d=cur.d;const P=PC();const dt=pd(d.date)||TODAY;const lim=addD(dt,+d.delai||P.delai);
+  const pcs=(a.pieces||[]).map(id=>P.pieces.find(p=>p.id===id)?.nom).filter(Boolean);const lots=String(a.lots||'').trim();
+  const V={ATTRIBUTAIRE:a.nom,SIRET:a.siret||'',ADRESSE:a.adresse||'',CODE_POSTAL:a.cp||'',COMMUNE:a.commune||'',OBJET:m?.objet||'',LOTS:lots?((/[,;/]| et /.test(lots)?'pour les lots n° ':'pour le lot n° ')+lots):'',
+    REFERENCE:d.reference||'',MONTANT:a.montant!=null&&a.montant!==''?eur(a.montant)+' HT':'',DATE:fdl(dt),DELAI:String(+d.delai||P.delai),DATE_LIMITE:fdl(lim),SIGNATAIRE:P.signataire||'',LIEU:P.lieu||''};
+  if(!P.lieu)V.LIEU='';
+  try{const files=await XL.unzip(await modeleBytes());const dec=new TextDecoder(),enc=new TextEncoder();
+    const out=files.map(([n,u])=>/^word\/(document|header\d*|footer\d*)\.xml$/.test(n)?[n,enc.encode(remplir(dec.decode(u),V,pcs))]:[n,u]);
+    const fn=('Courrier attribution - '+a.nom+(lots?' - lot '+lots:'')).replace(/[\\/:*?"<>|]+/g,' ').slice(0,90)+'.docx';
+    dlBlob(XL.zip(out,DOCX),fn);toast('Courrier téléchargé : '+fn);
+  }catch(e){console.warn(e);toast('Le modèle de courrier est illisible : réimportez-le au format Word (.docx).')}
+}
+/* Paramètres › Courriers : export et import du modèle */
+async function chargerModele(){if(MODELE!==null)return MODELE;return new Promise(r=>{let u=null;u=S.db.doc('config/courrier').onSnapshot(s=>{MODELE=s.exists?s.data():{};r(MODELE);if(u)setTimeout(u,0)},()=>{MODELE={};r(MODELE)})})}
+async function renderModele(){const el=$('#mc-etat');if(!el)return;const tb=$('#mc-champs');if(tb&&!tb.rows.length)tb.innerHTML='<tbody>'+CHAMPS.map(([k,l])=>`<tr><td><code>{${k}}</code></td><td>${esc(l)}</td></tr>`).join('')+'</tbody>';const M=await chargerModele();
+  el.innerHTML=M?.data?`Modèle utilisé : <b>${esc(M.nom||'modèle importé')}</b>, importé le ${M.date?new Date(M.date).toLocaleDateString('fr-FR'):'–'}.`:'Modèle utilisé : <b>modèle par défaut de l’outil</b>.';$('#mc-reset').hidden=!M?.data}
+$('#mc-dl').onclick=async()=>{await chargerModele();dlBlob(new Blob([await modeleBytes()],{type:DOCX}),MODELE?.data?(MODELE.nom||'modele-courrier-attribution.docx'):'modele-courrier-attribution.docx');toast('Modèle téléchargé : modifiez-le dans Word puis réimportez-le.')};
+$('#mc-imp').onclick=()=>$('#mc-file').click();
+$('#mc-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  const u=new Uint8Array(await f.arrayBuffer());if(u.length>700000)return toast('Fichier trop lourd (700 Ko au plus) : allégez le logo ou les images.');
+  let files;try{files=await XL.unzip(u)}catch{return toast('Fichier illisible : enregistrez-le au format Word (.docx).')}
+  const doc=files.find(([n])=>n==='word/document.xml');if(!doc)return toast('Ce fichier n’est pas un document Word (.docx).');
+  const dec=new TextDecoder();const txt=files.filter(([n])=>/^word\/(document|header\d*|footer\d*)\.xml$/.test(n)).map(([,b])=>dec.decode(b).replace(/<[^>]+>/g,'')).join(' ');
+  const found=CHAMPS.filter(([k])=>txt.includes('{'+k+'}')).map(([k])=>k);
+  if(!found.includes('ATTRIBUTAIRE'))return toast('Le champ {ATTRIBUTAIRE} est introuvable dans ce modèle : vérifiez qu’il est écrit tel quel, accolades comprises.');
+  const body={nom:f.name,data:b64(u),date:new Date().toISOString(),champs:found};
+  if(await put('config/courrier',body)){MODELE=body;renderModele();toast(`Modèle importé : ${found.length} champs reconnus${found.includes('PIECES')?'':' (attention : {PIECES} absent)'}.`)}};
+$('#mc-reset').onclick=async e=>{const t=e.target;if(!t.dataset.c){t.dataset.c=1;t.textContent='Confirmer';return}delete t.dataset.c;t.textContent='Revenir au modèle par défaut';
+  try{await S.db.doc('config/courrier').delete();MODELE={};renderModele();toast('Modèle par défaut rétabli.')}catch{toast('Suppression refusée.')}};
 
 /* Agent */
 function openAgent(id){
@@ -898,14 +954,20 @@ const XL={
   crc(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=XL.crcT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0},
   x:v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,''),
   col:i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s},
-  zip(files){const enc=new TextEncoder();const parts=[],cent=[];let off=0;
-    for(const[name,txt]of files){const nb=enc.encode(name),data=enc.encode(txt),crc=XL.crc(data);
+  zip(files,mime){const enc=new TextEncoder();const parts=[],cent=[];let off=0;
+    for(const[name,txt]of files){const nb=enc.encode(name),data=typeof txt==='string'?enc.encode(txt):txt,crc=XL.crc(data);
       const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);
       parts.push(new Uint8Array(h.buffer),nb,data);
       const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
       cent.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+data.length}
     const cs=cent.reduce((a,b)=>a+b.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
-    return new Blob([...parts,...cent,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})},
+    return new Blob([...parts,...cent,new Uint8Array(e.buffer)],{type:mime||'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})},
+  async unzip(buf){const u=buf instanceof Uint8Array?buf:new Uint8Array(buf);const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
+    const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];const dec=new TextDecoder();
+    for(let i=0;i<n;i++){const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+      const name=dec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(name.endsWith('/'))continue;const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true);const raw=u.subarray(ds,ds+csz);
+      out.push([name,meth===0?raw.slice():new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())])}
+    return out},
   build(sheets){const f=[];const ws=sheets.map((sh,n)=>{
       const rows=sh.rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=XL.col(ci)+(ri+1);const st=ri===0&&sh.hdr?' s="1"':'';
         return typeof v==='number'?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${XL.x(v)}</t></is></c>`}).join('')}</row>`).join('');
